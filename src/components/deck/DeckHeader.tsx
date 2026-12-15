@@ -145,6 +145,7 @@ export function DeckHeader({
               {/* Active Binder Picker */}
               <button
                 type="button"
+                data-testid="mobile-binder-picker-btn"
                 onClick={() => setShowProfiles(true)}
                 title="Select binder to compare missing cards"
                 className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"
@@ -357,6 +358,7 @@ export function DeckHeader({
             {/* Active Binder Selector (for missing cards calculation) */}
             <button
               type="button"
+              data-testid="desktop-binder-picker-btn"
               onClick={() => setShowProfiles(true)}
               title="Select binder to compare missing cards"
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"

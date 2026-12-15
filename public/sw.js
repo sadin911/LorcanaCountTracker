@@ -40,6 +40,18 @@ self.addEventListener('fetch', (event) => {
 
   // Ignore non-HTTP/HTTPS or chrome-extension requests
   if (!request.url.startsWith('http')) return;
+  if (request.method !== 'GET') return;
+
+  // Never intercept OAuth / MCP endpoints
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/mcp') ||
+    url.pathname.startsWith('/.well-known/') ||
+    url.pathname === '/oauth/register' ||
+    url.pathname === '/oauth/token'
+  ) {
+    return;
+  }
 
   // Ignore Firebase / external APIs with network-only
   if (

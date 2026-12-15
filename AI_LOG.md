@@ -248,3 +248,5 @@
 [2026-10-23 21:16] Major | Antigravity | Release | v0.9.0 - Complete Hyperia City (Set 14), Hunny Rescue (Q3) & Cloud R2 Sync
 [2026-12-15 18:39] Major | Antigravity | Feature | Added Family Mode shared vault, invite codes, Firestore rules & delta sync
 [2026-12-15 18:39] Major | Antigravity | Test | Passed Phase 1 lint, build & 67 vitest tests
+[2026-12-15 18:49] Major | Antigravity | Feature | Added Remote OAuth 2.1 MCP server (/mcp) with 18 Lorcana, Family & Deck tools
+[2026-12-15 18:49] Major | Antigravity | Test | Passed 5-layer gate: oxlint, build, 70 vitest, 38 E2E & wrangler dry-run

@@ -14,6 +14,19 @@ const AdminPage = lazy(() =>
 const FamilyModeModal = lazy(() =>
   import('./components/collection/FamilyModeModal').then((m) => ({ default: m.FamilyModeModal }))
 );
+const McpConnectModal = lazy(() =>
+  import('./components/mcp/McpConnectModal').then((m) => ({ default: m.McpConnectModal }))
+);
+const McpOAuthConsentPage = lazy(() =>
+  import('./components/mcp/McpOAuthConsentPage').then((m) => ({
+    default: m.McpOAuthConsentPage,
+  }))
+);
+
+function isOAuthAuthorizeRoute(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.location.pathname.toLowerCase().startsWith('/oauth/authorize');
+}
 
 function getJoinFamilyParam(): string | null {
   if (typeof window === 'undefined') return null;
@@ -64,8 +77,10 @@ function updateURLForMode(mode: AppMode) {
 
 function App() {
   const [appMode, setAppMode] = useState<AppMode>(() => getModeFromURL());
+  const [isOAuthRoute, setIsOAuthRoute] = useState<boolean>(() => isOAuthAuthorizeRoute());
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(() => getModeFromURL() === 'admin');
   const [familyModalOpen, setFamilyModalOpen] = useState(() => Boolean(getJoinFamilyParam()));
+  const [mcpGuideOpen, setMcpGuideOpen] = useState(false);
   const [initialJoinCode] = useState<string | null>(() => getJoinFamilyParam());
 
   const user = useAuthStore((s) => s.user);
@@ -84,6 +99,7 @@ function App() {
   }, []);
 
   const handleSelectMode = (mode: AppMode) => {
+    setIsOAuthRoute(false);
     setAppMode(mode);
     if (mode === 'admin') {
       setIsAdminUnlocked(true);
@@ -93,6 +109,7 @@ function App() {
 
   useEffect(() => {
     const handlePopState = () => {
+      setIsOAuthRoute(isOAuthAuthorizeRoute());
       const current = getModeFromURL();
       setAppMode(current);
       if (current === 'admin') setIsAdminUnlocked(true);
@@ -121,6 +138,26 @@ function App() {
     };
   }, []);
 
+  if (isOAuthRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0d0f1a] flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-400 rounded-full animate-spin" />
+          </div>
+        }
+      >
+        <McpOAuthConsentPage
+          onBackToApp={() => {
+            setIsOAuthRoute(false);
+            setAppMode('collection');
+            window.history.pushState({ mode: 'collection' }, '', '/');
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0d0f1a] text-slate-100 flex flex-col font-sans selection:bg-amber-500/30 selection:text-white">
       {/* Global OTA Update Notification Banner */}
@@ -140,18 +177,20 @@ function App() {
             <DeckManager
               onSwitchToCollection={() => handleSelectMode('collection')}
               onOpenFamilyMode={() => setFamilyModalOpen(true)}
+              onOpenMcpGuide={() => setMcpGuideOpen(true)}
             />
           )}
           {appMode === 'collection' && (
             <CollectionTracker
               onSwitchToDeck={() => handleSelectMode('deck')}
               onOpenFamilyMode={() => setFamilyModalOpen(true)}
+              onOpenMcpGuide={() => setMcpGuideOpen(true)}
             />
           )}
         </Suspense>
       </div>
 
-      {/* Family Mode Modal */}
+      {/* Family Mode & MCP Connection Modals */}
       <Suspense fallback={null}>
         {familyModalOpen && (
           <FamilyModeModal
@@ -159,6 +198,9 @@ function App() {
             onClose={() => setFamilyModalOpen(false)}
             initialJoinCode={initialJoinCode}
           />
+        )}
+        {mcpGuideOpen && (
+          <McpConnectModal open={mcpGuideOpen} onClose={() => setMcpGuideOpen(false)} />
         )}
       </Suspense>
 

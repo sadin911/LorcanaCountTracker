@@ -48,8 +48,14 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 15 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json}'],
+        globIgnores: ['**/card-images/**', '**/card-images-lg/**'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api/],
+        navigateFallbackDenylist: [
+          /^\/api/,
+          /^\/mcp/,
+          /^\/\.well-known/,
+          /^\/oauth\/(register|token)/,
+        ],
       },
     }),
   ],

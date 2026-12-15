@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && rm -rf dist/card-images dist/card-images-lg",
     "lint": "oxlint",
     "preview": "vite preview",
+    "cf:types": "npx -y wrangler types",
+    "cf:dry-run": "npm run build && npx -y wrangler deploy --dry-run",
     "data:cards": "node scripts/fetch-lorcana-cards.mjs",
     "data:prices": "node scripts/fetch-lorcana-prices.mjs",
     "data:images": "node scripts/download-lorcana-images.mjs",
