@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useDeckStore } from '../../store/deckStore';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { isFirebaseConfigured } from '../../utils/firebase';
 import { APP_VERSION } from '../../constants/version';
@@ -29,6 +29,8 @@ interface Props {
   onBackToDecks?: () => void;
   onOpenImportExport: () => void;
   onSwitchToCollection?: () => void;
+  onOpenFamilyMode?: () => void;
+  onOpenMcpGuide?: () => void;
 }
 
 export function DeckHeader({
@@ -37,6 +39,8 @@ export function DeckHeader({
   onBackToDecks,
   onOpenImportExport,
   onSwitchToCollection,
+  onOpenFamilyMode,
+  onOpenMcpGuide,
 }: Props) {
   const [showProfiles, setShowProfiles] = useState(false);
   const [showInstallModal, setShowInstallModal] = useState(false);
@@ -64,9 +68,9 @@ export function DeckHeader({
 
   const syncStatus = useDeckStore((s) => s.syncStatus);
   const loadUserDecksFromCloud = useDeckStore((s) => s.loadUserDecksFromCloud);
-  const profiles = useCollectionStore((s) => s.profiles);
-  const activeProfileId = useCollectionStore((s) => s.activeProfileId);
-  const activeProfile = profiles[activeProfileId];
+  const activeFamilyId = useCollectionStore((s) => s.activeFamilyId);
+  const activeProfile = useCollectionStore(selectActiveCollection);
+  const isFamilyActive = Boolean(activeFamilyId);
 
   const badge = getSyncBadge(syncStatus, !!user);
   const logoUrl = `${import.meta.env.BASE_URL}logo.jpeg`;
@@ -200,8 +204,34 @@ export function DeckHeader({
                           <span>🔄</span>
                           <span>Sync Decks Now</span>
                         </button>
-                        <div className="pt-1">
+                        <div className="pt-1 space-y-1.5">
                           <OTAUpdateButton variant="menu" />
+                          {onOpenFamilyMode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenFamilyMode();
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition-colors flex items-center gap-2"
+                            >
+                              <span>👨‍👩‍👧‍👦</span>
+                              <span>Family Mode Vaults</span>
+                            </button>
+                          )}
+                          {onOpenMcpGuide && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenMcpGuide();
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center gap-2"
+                            >
+                              <span>🤖</span>
+                              <span>Connect AI (MCP)</span>
+                            </button>
+                          )}
                         </div>
                         {!isInstalled && (
                           <button
@@ -337,8 +367,41 @@ export function DeckHeader({
               <span className="max-w-[140px] truncate font-bold text-slate-200">
                 {activeProfile?.name ?? 'Binder'}
               </span>
+              {isFamilyActive && (
+                <span className="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
+                  Family
+                </span>
+              )}
               <span className="text-amber-400/80 text-[10px]">▾</span>
             </button>
+
+            {onOpenFamilyMode && (
+              <button
+                type="button"
+                onClick={onOpenFamilyMode}
+                title="Family Mode — Shared Collection Vaults"
+                className={`flex p-2 px-3 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold ${
+                  isFamilyActive
+                    ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-100'
+                    : 'bg-[#1b2038] border-[#c8b07b]/30 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792]'
+                }`}
+              >
+                <span className="text-sm">👨‍👩‍👧‍👦</span>
+                <span>Family</span>
+              </button>
+            )}
+
+            {onOpenMcpGuide && (
+              <button
+                type="button"
+                onClick={onOpenMcpGuide}
+                title="Connect AI Assistant (Remote MCP OAuth 2.1)"
+                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold"
+              >
+                <span className="text-sm">🤖</span>
+                <span>MCP</span>
+              </button>
+            )}
 
             {/* OTA Update Button */}
             <OTAUpdateButton variant="badge" />
@@ -476,7 +539,13 @@ export function DeckHeader({
         )}
       </div>
 
-      {showProfiles && <ProfileManagerModal onClose={() => setShowProfiles(false)} />}
+      {showProfiles && (
+        <ProfileManagerModal
+          onClose={() => setShowProfiles(false)}
+          onOpenFamilyMode={onOpenFamilyMode}
+          onOpenMcpGuide={onOpenMcpGuide}
+        />
+      )}
       {showInstallModal && (
         <PWAInstallModal
           onClose={() => setShowInstallModal(false)}

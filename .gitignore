@@ -80,3 +80,10 @@ firebase-debug.log
 
 # Artifact of a hook with an unexpanded $log_file variable
 $log_file
+
+# Cloudflare Worker / Local secrets & AI Context
+.dev.vars
+.dev.vars.*
+.wrangler/
+.ai-context/
+*.tsbuildinfo

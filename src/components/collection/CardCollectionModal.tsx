@@ -9,7 +9,7 @@ import {
   foilPulseDelay,
   isPremiumRarity,
 } from '../../constants/lorcana';
-import { DEFAULT_COLLECTION_FILTERS, useCollectionStore } from '../../store/collectionStore';
+import { DEFAULT_COLLECTION_FILTERS, selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import type { FinishKey, LorcanaCard } from '../../types/card';
 import { cardDisplayName, rarityLabel } from '../../types/card';
 import type { CardCondition, CollectionFilters } from '../../types/collection';
@@ -59,7 +59,7 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
      top of itself too. */
   useScrollLock();
 
-  const entry = useCollectionStore((s) => s.profiles[s.activeProfileId]?.cards[card.id]);
+  const entry = useCollectionStore((s) => selectActiveCollection(s)?.cards[card.id]);
   const setFinishCount = useCollectionStore((s) => s.setFinishCount);
   const incrementFinish = useCollectionStore((s) => s.incrementFinish);
   const decrementFinish = useCollectionStore((s) => s.decrementFinish);

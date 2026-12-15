@@ -1,4 +1,4 @@
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import type { LorcanaCard } from '../../types/card';
 import { cardDisplayName } from '../../types/card';
 import { totalCopies } from '../../types/collection';
@@ -19,7 +19,7 @@ interface Props {
 }
 
 export function RelatedCardStrip({ title, cards, onSelect, onSeeAll }: Props) {
-  const ownedCards = useCollectionStore((s) => s.profiles[s.activeProfileId]?.cards ?? {});
+  const ownedCards = useCollectionStore((s) => selectActiveCollection(s)?.cards ?? {});
   const showFullColor = useCollectionStore((s) => s.filters.showFullColor);
 
   if (!cards.length) return null;

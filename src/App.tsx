@@ -11,6 +11,15 @@ const DeckManager = lazy(() =>
 const AdminPage = lazy(() =>
   import('./components/admin/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
+const FamilyModeModal = lazy(() =>
+  import('./components/collection/FamilyModeModal').then((m) => ({ default: m.FamilyModeModal }))
+);
+
+function getJoinFamilyParam(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('joinFamily');
+  return raw ? raw.trim() : null;
+}
 
 function getModeFromURL(): AppMode {
   if (typeof window === 'undefined') return 'collection';
@@ -56,6 +65,8 @@ function updateURLForMode(mode: AppMode) {
 function App() {
   const [appMode, setAppMode] = useState<AppMode>(() => getModeFromURL());
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(() => getModeFromURL() === 'admin');
+  const [familyModalOpen, setFamilyModalOpen] = useState(() => Boolean(getJoinFamilyParam()));
+  const [initialJoinCode] = useState<string | null>(() => getJoinFamilyParam());
 
   const user = useAuthStore((s) => s.user);
   const initPricing = usePricingStore((s) => s.initPricing);
@@ -63,6 +74,14 @@ function App() {
   useEffect(() => {
     void initPricing(user?.uid);
   }, [user?.uid, initPricing]);
+
+  useEffect(() => {
+    if (getJoinFamilyParam()) {
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.delete('joinFamily');
+      window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+    }
+  }, []);
 
   const handleSelectMode = (mode: AppMode) => {
     setAppMode(mode);
@@ -118,13 +137,30 @@ function App() {
         >
           {appMode === 'admin' && <AdminPage />}
           {appMode === 'deck' && (
-            <DeckManager onSwitchToCollection={() => handleSelectMode('collection')} />
+            <DeckManager
+              onSwitchToCollection={() => handleSelectMode('collection')}
+              onOpenFamilyMode={() => setFamilyModalOpen(true)}
+            />
           )}
           {appMode === 'collection' && (
-            <CollectionTracker onSwitchToDeck={() => handleSelectMode('deck')} />
+            <CollectionTracker
+              onSwitchToDeck={() => handleSelectMode('deck')}
+              onOpenFamilyMode={() => setFamilyModalOpen(true)}
+            />
           )}
         </Suspense>
       </div>
+
+      {/* Family Mode Modal */}
+      <Suspense fallback={null}>
+        {familyModalOpen && (
+          <FamilyModeModal
+            open={familyModalOpen}
+            onClose={() => setFamilyModalOpen(false)}
+            initialJoinCode={initialJoinCode}
+          />
+        )}
+      </Suspense>
 
       {/* Bottom Navigation */}
       {appMode !== 'admin' && (

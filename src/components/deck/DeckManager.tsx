@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useDeckStore } from '../../store/deckStore';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { useAuthStore } from '../../store/authStore';
 import { DeckHeader } from './DeckHeader';
 import { calculateMissingCards, calculateDeckStats } from '../../utils/deckCalculator';
@@ -28,9 +28,11 @@ function InkPill({ ink, className = 'w-3.5 h-3.5' }: { ink: Ink | string; classN
 
 interface Props {
   onSwitchToCollection?: () => void;
+  onOpenFamilyMode?: () => void;
+  onOpenMcpGuide?: () => void;
 }
 
-export function DeckManager({ onSwitchToCollection }: Props) {
+export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpGuide }: Props) {
   const decks = useDeckStore((s) => s.decks);
   const createDeck = useDeckStore((s) => s.createDeck);
   const deleteDeck = useDeckStore((s) => s.deleteDeck);
@@ -38,10 +40,8 @@ export function DeckManager({ onSwitchToCollection }: Props) {
   const setDeckCover = useDeckStore((s) => s.setDeckCover);
   const loadUserDecksFromCloud = useDeckStore((s) => s.loadUserDecksFromCloud);
 
-  const activeProfileId = useCollectionStore((s) => s.activeProfileId);
-  const profiles = useCollectionStore((s) => s.profiles);
-  const profile = profiles[activeProfileId];
-  const userCollectionCards = profile?.cards || {};
+  const activeCollection = useCollectionStore(selectActiveCollection);
+  const userCollectionCards = activeCollection?.cards || {};
 
   const user = useAuthStore((s) => s.user);
 
@@ -93,6 +93,8 @@ export function DeckManager({ onSwitchToCollection }: Props) {
         onBackToDecks={() => setEditingDeckId(null)}
         onOpenImportExport={() => setShowImportExport(true)}
         onSwitchToCollection={onSwitchToCollection}
+        onOpenFamilyMode={onOpenFamilyMode}
+        onOpenMcpGuide={onOpenMcpGuide}
       />
 
       {/* Main Content: If editing, show Editor; otherwise show Deck List */}
@@ -411,7 +413,7 @@ export function DeckManager({ onSwitchToCollection }: Props) {
           <MissingCardsModal
             deck={missingDeck}
             report={calculateMissingCards(missingDeck, cardDataMap, userCollectionCards)}
-            activeProfileName={profile?.name ?? 'Main Binder'}
+            activeProfileName={activeCollection?.name ?? 'Main Binder'}
             onClose={() => setSelectedMissingDeckId(null)}
           />
         )}

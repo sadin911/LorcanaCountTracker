@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import type { LorcanaCard } from '../../types/card';
 import type { SetProgress } from '../../types/collection';
 import { getSetBoosterImage } from '../../utils/boosterImages';
@@ -28,7 +28,7 @@ export function CollectionGridView({ cards, currentSetProgress, showFullColor, f
   const [showBooster, setShowBooster] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  const activeCards = useCollectionStore((s) => s.profiles[s.activeProfileId]?.cards ?? {});
+  const activeCards = useCollectionStore((s) => selectActiveCollection(s)?.cards ?? {});
   const cardZoom = useCollectionStore((s) => s.filters.cardZoom ?? 'normal');
   const customColumns = useCollectionStore((s) => s.filters.customColumns ?? 6);
   const incrementFinish = useCollectionStore((s) => s.incrementFinish);

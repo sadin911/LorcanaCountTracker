@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useDeferredValue } from 'react';
 import { useDeckStore } from '../../store/deckStore';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { usePricingStore } from '../../store/pricingStore';
 import { CurrencySelector } from '../common/CurrencySelector';
 import { calculateDeckStats, calculateMissingCards } from '../../utils/deckCalculator';
@@ -37,9 +37,7 @@ export function DeckEditor({ deck }: Props) {
   const clearDeckCards = useDeckStore((s) => s.clearDeckCards);
   const setDeckCover = useDeckStore((s) => s.setDeckCover);
 
-  const activeProfileId = useCollectionStore((s) => s.activeProfileId);
-  const profiles = useCollectionStore((s) => s.profiles);
-  const activeProfile = profiles[activeProfileId];
+  const activeProfile = useCollectionStore(selectActiveCollection);
   const userCollectionCards = activeProfile?.cards || {};
 
   // Card lookup map

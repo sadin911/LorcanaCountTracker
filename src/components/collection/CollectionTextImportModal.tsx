@@ -21,6 +21,8 @@ const STORAGE_KEY_TAB = 'lorcana_import_active_tab';
 export function CollectionTextImportModal({ onClose, initialTab }: Props) {
   const profiles = useCollectionStore((s) => s.profiles);
   const activeProfileId = useCollectionStore((s) => s.activeProfileId);
+  const families = useCollectionStore((s) => s.families);
+  const activeFamilyId = useCollectionStore((s) => s.activeFamilyId);
   const importCollectionText = useCollectionStore((s) => s.importCollectionText);
   const importBatchCards = useCollectionStore((s) => s.importBatchCards);
 
@@ -31,7 +33,7 @@ export function CollectionTextImportModal({ onClose, initialTab }: Props) {
   });
 
   const [text, setText] = useState('');
-  const [targetBinderId, setTargetBinderId] = useState(activeProfileId);
+  const [targetBinderId, setTargetBinderId] = useState(activeFamilyId ?? activeProfileId);
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
   const [finish, setFinish] = useState<FinishKey>('normal');
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
@@ -106,6 +108,7 @@ export function CollectionTextImportModal({ onClose, initialTab }: Props) {
   };
 
   const binderList = Object.values(profiles);
+  const familyList = Object.values(families);
 
   return createPortal(
     <div
@@ -200,6 +203,11 @@ export function CollectionTextImportModal({ onClose, initialTab }: Props) {
                     {b.icon ?? '📘'} {b.name}
                   </option>
                 ))}
+                {familyList.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.icon ?? '👨‍👩‍👧‍👦'} {f.name} (Family)
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -235,7 +243,7 @@ export function CollectionTextImportModal({ onClose, initialTab }: Props) {
             <VoiceCardCollectorTab
               catalog={ALL_CARDS}
               defaultFinish={finish}
-              targetBinderName={profiles[targetBinderId]?.name}
+              targetBinderName={families[targetBinderId]?.name ?? profiles[targetBinderId]?.name}
               onImportCards={handleVoiceImport}
               onCopyToTextTab={(copied) => {
                 setText((prev) => (prev ? `${prev}\n\n${copied}` : copied));

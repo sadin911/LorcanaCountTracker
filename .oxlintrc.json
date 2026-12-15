@@ -3,5 +3,5 @@
     "no-unused-vars": "warn",
     "no-empty": "off"
   },
-  "ignorePatterns": ["dist", "node_modules", "src/data"]
+  "ignorePatterns": ["dist", "node_modules", "src/data", "playwright-report", "test-results", "worker-configuration.d.ts"]
 }

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import type { CollectionStats } from '../../types/collection';
 import { isFirebaseConfigured } from '../../utils/firebase';
@@ -38,9 +38,16 @@ function getSyncBadge(status: string, hasUser: boolean) {
 interface CollectionHeaderProps {
   stats: CollectionStats;
   onSwitchToDeck?: () => void;
+  onOpenFamilyMode?: () => void;
+  onOpenMcpGuide?: () => void;
 }
 
-export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProps) {
+export function CollectionHeader({
+  stats,
+  onSwitchToDeck,
+  onOpenFamilyMode,
+  onOpenMcpGuide,
+}: CollectionHeaderProps) {
   const [showProfiles, setShowProfiles] = useState(false);
   const [showBackup, setShowBackup] = useState(false);
   const [showTextImport, setShowTextImport] = useState(false);
@@ -69,9 +76,9 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
   const clearError = useAuthStore((s) => s.clearError);
 
   const syncStatus = useCollectionStore((s) => s.syncStatus);
-  const profiles = useCollectionStore((s) => s.profiles);
-  const activeProfileId = useCollectionStore((s) => s.activeProfileId);
-  const activeProfile = profiles[activeProfileId];
+  const activeFamilyId = useCollectionStore((s) => s.activeFamilyId);
+  const activeProfile = useCollectionStore(selectActiveCollection);
+  const isFamilyActive = Boolean(activeFamilyId);
 
   const badge = getSyncBadge(syncStatus, !!user);
 
@@ -124,8 +131,9 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
               {/* Profile Picker Button */}
               <button
                 type="button"
+                data-testid="mobile-binder-picker-btn"
                 onClick={() => setShowProfiles(true)}
-                title={`Active Binder: ${activeProfile?.name ?? 'Binder'}`}
+                title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group text-slate-200 hover:text-[#dfc792] min-h-[36px]"
               >
                 <span className="text-sm">{activeProfile?.icon ?? '📘'}</span>
@@ -175,6 +183,34 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
 
                         <div className="pt-1 space-y-1.5">
                           <OTAUpdateButton variant="menu" />
+                          {onOpenFamilyMode && (
+                            <button
+                              type="button"
+                              data-testid="mobile-menu-family-btn"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenFamilyMode();
+                              }}
+                              className="w-full py-2 px-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition-colors flex items-center justify-center gap-1.5"
+                            >
+                              <span>👨‍👩‍👧‍👦</span>
+                              <span>Family Mode Vaults</span>
+                            </button>
+                          )}
+                          {onOpenMcpGuide && (
+                            <button
+                              type="button"
+                              data-testid="mobile-menu-mcp-btn"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenMcpGuide();
+                              }}
+                              className="w-full py-2 px-2.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center justify-center gap-1.5"
+                            >
+                              <span>🤖</span>
+                              <span>Connect AI (MCP)</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -324,16 +360,52 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
             {/* Profile Picker */}
             <button
               type="button"
+              data-testid="desktop-binder-picker-btn"
               onClick={() => setShowProfiles(true)}
-              title={`Active Binder: ${activeProfile?.name ?? 'Binder'}`}
+              title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
               className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">{activeProfile?.icon ?? '📘'}</span>
               <span className="max-w-[140px] truncate font-bold text-slate-200">
                 {activeProfile?.name ?? 'Binder'}
               </span>
+              {isFamilyActive && (
+                <span className="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
+                  Family
+                </span>
+              )}
               <span className="text-amber-400/80 text-[10px]">▾</span>
             </button>
+
+            {onOpenFamilyMode && (
+              <button
+                type="button"
+                data-testid="btn-open-family-mode"
+                onClick={onOpenFamilyMode}
+                title="Family Mode — Shared Collection Vaults"
+                className={`flex p-2 px-3 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold ${
+                  isFamilyActive
+                    ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-100'
+                    : 'bg-[#1b2038] border-[#c8b07b]/30 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792]'
+                }`}
+              >
+                <span className="text-sm">👨‍👩‍👧‍👦</span>
+                <span>Family</span>
+              </button>
+            )}
+
+            {onOpenMcpGuide && (
+              <button
+                type="button"
+                data-testid="btn-open-mcp-guide"
+                onClick={onOpenMcpGuide}
+                title="Connect AI Assistant (Remote MCP OAuth 2.1)"
+                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold"
+              >
+                <span className="text-sm">🤖</span>
+                <span>MCP</span>
+              </button>
+            )}
 
             {/* Voice Card Collector */}
             <button
@@ -436,8 +508,34 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
                         </div>
                       </div>
                       
-                      <div className="pt-1">
+                      <div className="pt-1 space-y-1.5">
                         <OTAUpdateButton variant="menu" />
+                        {onOpenFamilyMode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowUserMenu(false);
+                              onOpenFamilyMode();
+                            }}
+                            className="w-full py-2 px-2.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <span>👨‍👩‍👧‍👦</span>
+                            <span>Family Mode Vaults</span>
+                          </button>
+                        )}
+                        {onOpenMcpGuide && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowUserMenu(false);
+                              onOpenMcpGuide();
+                            }}
+                            className="w-full py-2 px-2.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <span>🤖</span>
+                            <span>Connect AI (MCP)</span>
+                          </button>
+                        )}
                       </div>
 
                       <button
@@ -488,9 +586,20 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
         {/* Collection Stats Bar with Progress */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-[#c8b07b]/15">
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            {isFamilyActive && (
+              <button
+                type="button"
+                data-testid="stats-family-badge"
+                onClick={onOpenFamilyMode}
+                className="px-2.5 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-100 font-bold flex items-center gap-1 hover:bg-indigo-500/30"
+              >
+                <span>👨‍👩‍👧‍👦</span>
+                <span>Family: {activeProfile?.name}</span>
+              </button>
+            )}
             <span className="px-2.5 py-0.5 rounded-lg bg-[#1b2038]/90 border border-[#c8b07b]/20 text-slate-300 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#dfc792]" />
-              <strong className="text-[#dfc792] font-bold">{stats.totalUniqueOwned.toLocaleString()}</strong> distinct
+              <strong data-testid="stats-unique-owned" className="text-[#dfc792] font-bold">{stats.totalUniqueOwned.toLocaleString()}</strong> distinct
             </span>
             <span className="px-2.5 py-0.5 rounded-lg bg-[#1b2038]/90 border border-[#c8b07b]/20 text-slate-300 flex items-center gap-1.5">
               <strong className="text-slate-100 font-bold">{stats.totalCardsCount.toLocaleString()}</strong> copies
@@ -523,7 +632,13 @@ export function CollectionHeader({ stats, onSwitchToDeck }: CollectionHeaderProp
       </div>
 
       <Suspense fallback={null}>
-        {showProfiles && <ProfileManagerModal onClose={() => setShowProfiles(false)} />}
+        {showProfiles && (
+          <ProfileManagerModal
+            onClose={() => setShowProfiles(false)}
+            onOpenFamilyMode={onOpenFamilyMode}
+            onOpenMcpGuide={onOpenMcpGuide}
+          />
+        )}
         {showBackup && (
           <CollectionBackupModal
             onClose={() => setShowBackup(false)}

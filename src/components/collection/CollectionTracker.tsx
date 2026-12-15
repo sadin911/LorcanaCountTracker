@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ALL_CARDS, ALL_CLASSIFICATIONS, ALL_STORIES, SET_ORDER, SETS_NEWEST_FIRST } from '../../data/catalogue';
 import { useAuthStore } from '../../store/authStore';
-import { useCollectionStore } from '../../store/collectionStore';
+import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { usePricingStore } from '../../store/pricingStore';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import type { CollectionStats, SetProgress } from '../../types/collection';
@@ -17,14 +17,23 @@ import { CollectionHeader } from './CollectionHeader';
 
 interface CollectionTrackerProps {
   onSwitchToDeck?: () => void;
+  onOpenFamilyMode?: () => void;
+  onOpenMcpGuide?: () => void;
 }
 
-export function CollectionTracker({ onSwitchToDeck }: CollectionTrackerProps = {}) {
+export function CollectionTracker({
+  onSwitchToDeck,
+  onOpenFamilyMode,
+  onOpenMcpGuide,
+}: CollectionTrackerProps = {}) {
   const [showBackToTop, setShowBackToTop] = useState(false);
 
   const user = useAuthStore((s) => s.user);
   const profiles = useCollectionStore((s) => s.profiles);
   const activeProfileId = useCollectionStore((s) => s.activeProfileId);
+  const families = useCollectionStore((s) => s.families);
+  const activeFamilyId = useCollectionStore((s) => s.activeFamilyId);
+  const activeCollection = useCollectionStore(selectActiveCollection);
   const filters = useCollectionStore((s) => s.filters);
   const setFilters = useCollectionStore((s) => s.setFilters);
   const resetFilters = useCollectionStore((s) => s.resetFilters);
@@ -42,7 +51,7 @@ export function CollectionTracker({ onSwitchToDeck }: CollectionTrackerProps = {
     onRefresh: handleRefresh,
   });
 
-  const ownedCards = profiles[activeProfileId]?.cards ?? {};
+  const ownedCards = activeCollection?.cards ?? {};
 
   useEffect(() => {
     const onScroll = () => setShowBackToTop(window.scrollY > 300);
@@ -130,15 +139,15 @@ export function CollectionTracker({ onSwitchToDeck }: CollectionTrackerProps = {
     }
 
     return {
-      totalProfiles: Object.keys(profiles).length,
-      activeProfileName: profiles[activeProfileId]?.name ?? '',
+      totalProfiles: Object.keys(profiles).length + Object.keys(families).length,
+      activeProfileName: activeCollection?.name ?? '',
       totalUniqueOwned: unique,
       totalCardsCount: copies,
       wishlistCount: wishlist,
       duplicatesCount: duplicates,
       overallPercentage: ALL_CARDS.length ? Math.round((unique / ALL_CARDS.length) * 100) : 0,
     };
-  }, [ownedCards, profiles, activeProfileId]);
+  }, [ownedCards, profiles, families, activeCollection?.name]);
 
   const currentSetProgress: SetProgress | null = useMemo(() => {
     if (filters.selectedSet === 'ALL') return null;
@@ -291,13 +300,18 @@ export function CollectionTracker({ onSwitchToDeck }: CollectionTrackerProps = {
     filters.cardZoom,
     filters.customColumns,
     effectiveSearch.trim(),
-    activeProfileId,
+    activeFamilyId ?? activeProfileId,
   ].join('_');
 
   return (
     <div className="min-h-screen">
       <PullToRefreshIndicator {...pullState} />
-      <CollectionHeader stats={overallStats} onSwitchToDeck={onSwitchToDeck} />
+      <CollectionHeader
+        stats={overallStats}
+        onSwitchToDeck={onSwitchToDeck}
+        onOpenFamilyMode={onOpenFamilyMode}
+        onOpenMcpGuide={onOpenMcpGuide}
+      />
 
       <main
         className="px-3 sm:px-4 py-3 space-y-3 pb-20 sm:pb-24"

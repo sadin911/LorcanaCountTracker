@@ -29,6 +29,34 @@ export interface CollectionProfile {
   updatedAt: number;
 }
 
+export type FamilyRole = 'owner' | 'member';
+
+export interface FamilyMemberInfo {
+  uid: string;
+  displayName: string;
+  email?: string;
+  photoURL?: string;
+  role: FamilyRole;
+  joinedAt: number;
+}
+
+export interface FamilyGroup {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  /** Same card map shape as CollectionProfile.cards for 100% compatibility. */
+  cards: Record<string, CollectionCardEntry>;
+  createdAt: number;
+  updatedAt: number;
+  isFamilyVault: true;
+  inviteCode: string;
+  joinCode?: string;
+  ownerUid: string;
+  memberUids: string[];
+  members: Record<string, FamilyMemberInfo>;
+}
+
 export type CollectionStatusFilter = 'all' | 'owned' | 'missing' | 'wishlist' | 'duplicates';
 
 export type CollectionSortBy = 'number' | 'name' | 'cost' | 'lore' | 'strength' | 'quantity' | 'price';

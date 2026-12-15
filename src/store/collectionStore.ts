@@ -7,12 +7,27 @@ import type {
   CollectionCardEntry,
   CollectionFilters,
   CollectionProfile,
+  FamilyGroup,
   FinishCount,
   SyncStatus,
 } from '../types/collection';
 import { totalCopies } from '../types/collection';
 import { ALL_CARDS } from '../data/catalogue';
 import { parseCollectionText } from '../utils/collectionTextParser';
+import { computeCanonicalHash, stripUndefinedDeep } from '../utils/deltaHash';
+import {
+  clearFamilySyncCache,
+  createFamilyInCloud,
+  fetchUserFamiliesFromCloud,
+  generateFamilyId,
+  generateInviteCode,
+  joinFamilyByInviteCode,
+  leaveOrDeleteFamilyInCloud,
+  renameFamilyInCloud,
+  rotateFamilyInviteCodeInCloud,
+  subscribeToFamilyVault,
+  syncFamilyCardsDeltaToCloud,
+} from '../services/familyService';
 
 export interface CollectionTextImportOptions {
   mode?: 'merge' | 'replace';
@@ -51,6 +66,8 @@ export interface BatchCardImportResult {
 const DEFAULT_PROFILE_ID = 'default-main-binder';
 const GUEST_STORAGE_KEY = 'lorcana_guest_profiles_v1';
 const USER_CACHE_KEY_PREFIX = 'lorcana_user_cache_';
+const GUEST_FAMILIES_STORAGE_KEY = 'lorcana_guest_families_v1';
+const USER_FAMILIES_CACHE_PREFIX = 'lorcana_user_families_cache_';
 const FILTERS_STORAGE_KEY = 'lorcana_collection_filters_v1';
 const BACKUP_VERSION = '1.0.0';
 const SAVE_DEBOUNCE_MS = 600;
@@ -115,9 +132,31 @@ function loadGuestState(): { profiles: Record<string, CollectionProfile>; active
   return { profiles: { [fresh.id]: fresh }, activeProfileId: fresh.id };
 }
 
+function loadGuestFamilies(): { families: Record<string, FamilyGroup>; activeFamilyId: string | null } {
+  try {
+    const raw = localStorage.getItem(GUEST_FAMILIES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.families && typeof parsed.families === 'object') {
+        const activeId =
+          typeof parsed.activeFamilyId === 'string' && parsed.families[parsed.activeFamilyId]
+            ? parsed.activeFamilyId
+            : null;
+        return {
+          families: parsed.families as Record<string, FamilyGroup>,
+          activeFamilyId: activeId,
+        };
+      }
+    }
+  } catch {}
+  return { families: {}, activeFamilyId: null };
+}
+
 interface CollectionState {
   profiles: Record<string, CollectionProfile>;
   activeProfileId: string;
+  families: Record<string, FamilyGroup>;
+  activeFamilyId: string | null;
   cloudLoadedUid: string | null;
   syncStatus: SyncStatus;
   lastSyncedAt: number | null;
@@ -130,6 +169,18 @@ interface CollectionState {
   switchProfile: (profileId: string) => void;
   renameProfile: (profileId: string, name: string) => void;
   deleteProfile: (profileId: string) => Promise<void>;
+
+  // Family Mode
+  setActiveFamily: (familyId: string | null) => void;
+  createFamilyVault: (
+    name: string,
+    icon?: string,
+    copyFromActive?: boolean
+  ) => Promise<FamilyGroup>;
+  joinFamilyVault: (inviteCode: string) => Promise<FamilyGroup>;
+  leaveFamilyVault: (familyId: string) => Promise<void>;
+  rotateFamilyInvite: (familyId: string) => Promise<string>;
+  renameFamilyVault: (familyId: string, name: string, icon?: string) => Promise<void>;
 
   setFinishCount: (cardId: string, finish: FinishKey, count: number) => void;
   incrementFinish: (cardId: string, finish: FinishKey) => void;
@@ -156,10 +207,106 @@ interface CollectionState {
   ) => BatchCardImportResult;
 }
 
+export function selectActiveCollection(
+  state: Pick<CollectionState, 'profiles' | 'activeProfileId' | 'families' | 'activeFamilyId'>
+): CollectionProfile | FamilyGroup {
+  if (state.activeFamilyId && state.families[state.activeFamilyId]) {
+    return state.families[state.activeFamilyId];
+  }
+  return state.profiles[state.activeProfileId] ?? Object.values(state.profiles)[0];
+}
+
 // One debounce timer PER BINDER. A single shared timer (as in the Pokemon app)
 // drops the earlier binder's cloud write when you edit two binders in quick
 // succession.
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const lastSyncedBinderHashes = new Map<string, string>();
+const familySaveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const pendingFamilyCardIds = new Map<string, Set<string>>();
+let familyUnsubscribe: (() => void) | null = null;
+
+function detachFamilyListener(): void {
+  if (familyUnsubscribe) {
+    familyUnsubscribe();
+    familyUnsubscribe = null;
+  }
+}
+
+function attachFamilyListener(familyId: string | null, cloudLoadedUid: string | null): void {
+  detachFamilyListener();
+  if (!familyId || !cloudLoadedUid) return;
+  familyUnsubscribe = subscribeToFamilyVault(familyId, (remoteFamily) => {
+    useCollectionStore.setState((s) => ({
+      families: {
+        ...s.families,
+        [remoteFamily.id]: remoteFamily,
+      },
+    }));
+    persistFamiliesCache(useCollectionStore.getState, auth?.currentUser?.uid ?? null);
+  });
+}
+
+function persistFamiliesCache(get: () => CollectionState, uid: string | null): void {
+  const state = get();
+  const payload = JSON.stringify({
+    families: state.families,
+    activeFamilyId: state.activeFamilyId,
+  });
+  try {
+    localStorage.setItem(
+      uid ? `${USER_FAMILIES_CACHE_PREFIX}${uid}` : GUEST_FAMILIES_STORAGE_KEY,
+      payload
+    );
+  } catch {}
+}
+
+function triggerFamilySave(get: () => CollectionState, familyId: string, cardIds: string[]): void {
+  const user = auth?.currentUser;
+  persistFamiliesCache(get, user?.uid ?? null);
+  if (!user || get().cloudLoadedUid !== user.uid) return;
+
+  let pending = pendingFamilyCardIds.get(familyId);
+  if (!pending) {
+    pending = new Set<string>();
+    pendingFamilyCardIds.set(familyId, pending);
+  }
+  for (const id of cardIds) pending.add(id);
+
+  const existing = familySaveTimers.get(familyId);
+  if (existing) clearTimeout(existing);
+
+  familySaveTimers.set(
+    familyId,
+    setTimeout(() => {
+      familySaveTimers.delete(familyId);
+      const ids = Array.from(pendingFamilyCardIds.get(familyId) ?? []);
+      pendingFamilyCardIds.delete(familyId);
+      const fam = get().families[familyId];
+      if (!fam || ids.length === 0) return;
+
+      useCollectionStore.setState({ syncStatus: 'syncing' });
+      syncFamilyCardsDeltaToCloud(familyId, ids, fam.cards)
+        .then(() => {
+          useCollectionStore.setState({ syncStatus: 'synced', lastSyncedAt: Date.now() });
+        })
+        .catch((err) => {
+          console.error('Family cloud sync failed:', err);
+          useCollectionStore.setState({ syncStatus: 'error' });
+        });
+    }, SAVE_DEBOUNCE_MS)
+  );
+}
+
+function cloneCards(cards: Record<string, CollectionCardEntry>): Record<string, CollectionCardEntry> {
+  const copy: Record<string, CollectionCardEntry> = {};
+  for (const [cardId, entry] of Object.entries(cards)) {
+    copy[cardId] = {
+      ...entry,
+      variants: { ...entry.variants },
+    };
+  }
+  return copy;
+}
 
 /**
  * Persist after every mutation. Signed-in users get an instant localStorage
@@ -220,10 +367,13 @@ function pruneVariants(variants: FinishCount): FinishCount {
 }
 
 const initialGuest = loadGuestState();
+const initialGuestFamilies = loadGuestFamilies();
 
 export const useCollectionStore = create<CollectionState>((set, get) => ({
   profiles: initialGuest.profiles,
   activeProfileId: initialGuest.activeProfileId,
+  families: initialGuestFamilies.families,
+  activeFamilyId: initialGuestFamilies.activeFamilyId,
   cloudLoadedUid: null,
   syncStatus: 'idle',
   lastSyncedAt: null,
@@ -257,15 +407,31 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       createdAt: now,
       updatedAt: now,
     };
-    set((s) => ({ profiles: { ...s.profiles, [id]: profile }, activeProfileId: id }));
+    detachFamilyListener();
+    set((s) => ({
+      profiles: { ...s.profiles, [id]: profile },
+      activeProfileId: id,
+      activeFamilyId: null,
+    }));
     triggerSave(get, id);
+    persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
     return id;
   },
 
   switchProfile: (profileId) => {
-    if (!get().profiles[profileId]) return;
-    set({ activeProfileId: profileId });
-    triggerSave(get, profileId);
+    const { profiles, families, cloudLoadedUid } = get();
+    if (profiles[profileId]) {
+      detachFamilyListener();
+      set({ activeProfileId: profileId, activeFamilyId: null });
+      triggerSave(get, profileId);
+      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      return;
+    }
+    if (families[profileId]) {
+      set({ activeFamilyId: profileId });
+      attachFamilyListener(profileId, cloudLoadedUid);
+      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+    }
   },
 
   renameProfile: (profileId, name) => {
@@ -291,6 +457,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       state.activeProfileId === profileId ? Object.keys(remaining)[0] : state.activeProfileId;
 
     set({ profiles: remaining, activeProfileId: nextActive });
+    lastSyncedBinderHashes.delete(profileId);
     triggerSave(get, nextActive);
 
     const user = auth?.currentUser;
@@ -303,8 +470,203 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     }
   },
 
+  setActiveFamily: (familyId) => {
+    const { families, cloudLoadedUid } = get();
+    if (familyId === null) {
+      detachFamilyListener();
+      set({ activeFamilyId: null });
+      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      return;
+    }
+    if (families[familyId]) {
+      set({ activeFamilyId: familyId });
+      attachFamilyListener(familyId, cloudLoadedUid);
+      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+    }
+  },
+
+  createFamilyVault: async (name, icon = '👨‍👩‍👧‍👦', copyFromActive = false) => {
+    const state = get();
+    const activeCollection = selectActiveCollection(state);
+    const seedCards = copyFromActive ? cloneCards(activeCollection?.cards ?? {}) : {};
+    const trimmedName = name.trim() || 'Shared Family Vault';
+    const user = auth?.currentUser;
+    const isCloud = Boolean(user && state.cloudLoadedUid === user.uid);
+
+    if (isCloud && user) {
+      const created = await createFamilyInCloud(
+        {
+          uid: user.uid,
+          displayName: user.displayName,
+          email: user.email,
+          photoURL: user.photoURL,
+        },
+        { name: trimmedName, icon, seedCards }
+      );
+      set((s) => ({
+        families: { ...s.families, [created.id]: created },
+        activeFamilyId: created.id,
+      }));
+      attachFamilyListener(created.id, state.cloudLoadedUid);
+      persistFamiliesCache(get, user.uid);
+      return created;
+    }
+
+    const now = Date.now();
+    const guestUid = user?.uid ?? 'guest-local';
+    const localFamily: FamilyGroup = {
+      id: generateFamilyId(),
+      name: trimmedName,
+      icon,
+      createdAt: now,
+      updatedAt: now,
+      cards: seedCards,
+      isFamilyVault: true,
+      inviteCode: generateInviteCode(6),
+      ownerUid: guestUid,
+      memberUids: [guestUid],
+      members: {
+        [guestUid]: {
+          uid: guestUid,
+          displayName: user?.displayName || 'Collector (This Device)',
+          role: 'owner',
+          joinedAt: now,
+        },
+      },
+    };
+    set((s) => ({
+      families: { ...s.families, [localFamily.id]: localFamily },
+      activeFamilyId: localFamily.id,
+    }));
+    persistFamiliesCache(get, null);
+    return localFamily;
+  },
+
+  joinFamilyVault: async (inviteCode) => {
+    const state = get();
+    const user = auth?.currentUser;
+    if (!user || state.cloudLoadedUid !== user.uid) {
+      throw new Error('Please sign in with Google before joining a Family Vault by invite code.');
+    }
+    const joined = await joinFamilyByInviteCode(
+      {
+        uid: user.uid,
+        displayName: user.displayName,
+        email: user.email,
+        photoURL: user.photoURL,
+      },
+      inviteCode
+    );
+    set((s) => ({
+      families: { ...s.families, [joined.id]: joined },
+      activeFamilyId: joined.id,
+    }));
+    attachFamilyListener(joined.id, state.cloudLoadedUid);
+    persistFamiliesCache(get, user.uid);
+    return joined;
+  },
+
+  leaveFamilyVault: async (familyId) => {
+    const state = get();
+    const target = state.families[familyId];
+    if (!target) return;
+
+    const user = auth?.currentUser;
+    if (user && state.cloudLoadedUid === user.uid) {
+      await leaveOrDeleteFamilyInCloud(user.uid, target);
+    }
+
+    if (state.activeFamilyId === familyId) {
+      detachFamilyListener();
+    }
+    const pendingTimer = familySaveTimers.get(familyId);
+    if (pendingTimer) {
+      clearTimeout(pendingTimer);
+      familySaveTimers.delete(familyId);
+    }
+    pendingFamilyCardIds.delete(familyId);
+
+    set((s) => {
+      const nextFamilies = { ...s.families };
+      delete nextFamilies[familyId];
+      return {
+        families: nextFamilies,
+        activeFamilyId: s.activeFamilyId === familyId ? null : s.activeFamilyId,
+      };
+    });
+    persistFamiliesCache(get, user?.uid ?? null);
+  },
+
+  rotateFamilyInvite: async (familyId) => {
+    const state = get();
+    const target = state.families[familyId];
+    if (!target) throw new Error('Family Vault not found.');
+
+    const user = auth?.currentUser;
+    let nextCode: string;
+    if (user && state.cloudLoadedUid === user.uid) {
+      nextCode = await rotateFamilyInviteCodeInCloud(user.uid, target);
+    } else {
+      nextCode = generateInviteCode(6);
+    }
+
+    set((s) => {
+      const fam = s.families[familyId];
+      if (!fam) return s;
+      return {
+        families: {
+          ...s.families,
+          [familyId]: { ...fam, inviteCode: nextCode, updatedAt: Date.now() },
+        },
+      };
+    });
+    persistFamiliesCache(get, user?.uid ?? null);
+    return nextCode;
+  },
+
+  renameFamilyVault: async (familyId, name, icon) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const state = get();
+    const user = auth?.currentUser;
+    if (user && state.cloudLoadedUid === user.uid) {
+      await renameFamilyInCloud(familyId, trimmed, icon);
+    }
+    set((s) => {
+      const fam = s.families[familyId];
+      if (!fam) return s;
+      return {
+        families: {
+          ...s.families,
+          [familyId]: {
+            ...fam,
+            name: trimmed,
+            icon: icon ?? fam.icon,
+            updatedAt: Date.now(),
+          },
+        },
+      };
+    });
+    persistFamiliesCache(get, user?.uid ?? null);
+  },
+
   setFinishCount: (cardId, finish, count) => {
-    const { profiles, activeProfileId } = get();
+    const { profiles, activeProfileId, families, activeFamilyId } = get();
+    if (activeFamilyId && families[activeFamilyId]) {
+      const fam = families[activeFamilyId];
+      const entry = fam.cards[cardId] ?? emptyEntry(cardId);
+      const variants = pruneVariants({ ...entry.variants, [finish]: Math.max(0, Math.floor(count)) });
+      const cards = putEntry(fam.cards, cardId, { ...entry, variants });
+      set({
+        families: {
+          ...families,
+          [activeFamilyId]: { ...fam, cards, updatedAt: Date.now() },
+        },
+      });
+      triggerFamilySave(get, activeFamilyId, [cardId]);
+      return;
+    }
+
     const profile = profiles[activeProfileId];
     if (!profile) return;
 
@@ -317,19 +679,33 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   },
 
   incrementFinish: (cardId, finish) => {
-    const profile = get().profiles[get().activeProfileId];
-    const current = profile?.cards[cardId]?.variants?.[finish] ?? 0;
+    const active = selectActiveCollection(get());
+    const current = active?.cards[cardId]?.variants?.[finish] ?? 0;
     get().setFinishCount(cardId, finish, current + 1);
   },
 
   decrementFinish: (cardId, finish) => {
-    const profile = get().profiles[get().activeProfileId];
-    const current = profile?.cards[cardId]?.variants?.[finish] ?? 0;
+    const active = selectActiveCollection(get());
+    const current = active?.cards[cardId]?.variants?.[finish] ?? 0;
     get().setFinishCount(cardId, finish, Math.max(0, current - 1));
   },
 
   toggleWishlist: (cardId) => {
-    const { profiles, activeProfileId } = get();
+    const { profiles, activeProfileId, families, activeFamilyId } = get();
+    if (activeFamilyId && families[activeFamilyId]) {
+      const fam = families[activeFamilyId];
+      const entry = fam.cards[cardId] ?? emptyEntry(cardId);
+      const cards = putEntry(fam.cards, cardId, { ...entry, isWishlist: !entry.isWishlist });
+      set({
+        families: {
+          ...families,
+          [activeFamilyId]: { ...fam, cards, updatedAt: Date.now() },
+        },
+      });
+      triggerFamilySave(get, activeFamilyId, [cardId]);
+      return;
+    }
+
     const profile = profiles[activeProfileId];
     if (!profile) return;
 
@@ -341,7 +717,28 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   },
 
   setCardDetails: (cardId, details) => {
-    const { profiles, activeProfileId } = get();
+    const { profiles, activeProfileId, families, activeFamilyId } = get();
+    if (activeFamilyId && families[activeFamilyId]) {
+      const fam = families[activeFamilyId];
+      const entry = fam.cards[cardId] ?? emptyEntry(cardId);
+      const next: CollectionCardEntry = { ...entry };
+      if (details.condition !== undefined) next.condition = details.condition;
+      if (details.note !== undefined) {
+        const note = details.note.trim();
+        if (note) next.note = note;
+        else delete next.note;
+      }
+      const cards = putEntry(fam.cards, cardId, next);
+      set({
+        families: {
+          ...families,
+          [activeFamilyId]: { ...fam, cards, updatedAt: Date.now() },
+        },
+      });
+      triggerFamilySave(get, activeFamilyId, [cardId]);
+      return;
+    }
+
     const profile = profiles[activeProfileId];
     if (!profile) return;
 
@@ -362,7 +759,22 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   },
 
   clearCard: (cardId) => {
-    const { profiles, activeProfileId } = get();
+    const { profiles, activeProfileId, families, activeFamilyId } = get();
+    if (activeFamilyId && families[activeFamilyId]) {
+      const fam = families[activeFamilyId];
+      if (!fam.cards[cardId]) return;
+      const cards = { ...fam.cards };
+      delete cards[cardId];
+      set({
+        families: {
+          ...families,
+          [activeFamilyId]: { ...fam, cards, updatedAt: Date.now() },
+        },
+      });
+      triggerFamilySave(get, activeFamilyId, [cardId]);
+      return;
+    }
+
     const profile = profiles[activeProfileId];
     if (!profile?.cards[cardId]) return;
 
@@ -392,6 +804,50 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       }
     } catch {}
 
+    let cachedActiveFamilyId: string | null = null;
+    try {
+      const cachedFam = localStorage.getItem(`${USER_FAMILIES_CACHE_PREFIX}${uid}`);
+      if (cachedFam) {
+        const parsedFam = JSON.parse(cachedFam);
+        if (parsedFam?.families && typeof parsedFam.families === 'object') {
+          cachedActiveFamilyId =
+            typeof parsedFam.activeFamilyId === 'string' && parsedFam.families[parsedFam.activeFamilyId]
+              ? parsedFam.activeFamilyId
+              : null;
+          set({
+            families: parsedFam.families,
+            activeFamilyId: cachedActiveFamilyId,
+          });
+        }
+      }
+    } catch {}
+
+    const syncFamiliesFromCloud = async () => {
+      try {
+        const familyList = await fetchUserFamiliesFromCloud(uid);
+        const familiesMap: Record<string, FamilyGroup> = {};
+        for (const fam of familyList) {
+          familiesMap[fam.id] = fam;
+        }
+        const currentActiveFam = get().activeFamilyId ?? cachedActiveFamilyId;
+        const resolvedActiveFam =
+          currentActiveFam && familiesMap[currentActiveFam] ? currentActiveFam : null;
+
+        set({
+          families: familiesMap,
+          activeFamilyId: resolvedActiveFam,
+        });
+        persistFamiliesCache(get, uid);
+        if (resolvedActiveFam) {
+          attachFamilyListener(resolvedActiveFam, uid);
+        } else {
+          detachFamilyListener();
+        }
+      } catch (famErr) {
+        console.warn('Family vaults load skipped or failed:', famErr);
+      }
+    };
+
     try {
       const snap = await getDocs(collection(db, 'users', uid, 'binders'));
 
@@ -400,7 +856,11 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
         snap.forEach((d) => {
           if (d.id === 'lorcana_decks_vault' || d.id === '__lorcana_decks__') return;
           const data = d.data() as CollectionProfile;
-          if (data?.id) cloudProfiles[data.id] = { ...data, cards: data.cards ?? {} };
+          if (data?.id) {
+            const normalized = { ...data, cards: data.cards ?? {} };
+            cloudProfiles[data.id] = normalized;
+            lastSyncedBinderHashes.set(data.id, computeCanonicalHash(stripUndefinedDeep(normalized)));
+          }
         });
 
         if (Object.keys(cloudProfiles).length > 0) {
@@ -422,6 +882,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
               JSON.stringify({ profiles: cloudProfiles, activeProfileId })
             );
           } catch {}
+          await syncFamiliesFromCloud();
           return true;
         }
       }
@@ -441,7 +902,9 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
           cloudLoadedUid: uid,
         });
         await setDoc(doc(db, 'users', uid, 'binders', fresh.id), fresh);
+        lastSyncedBinderHashes.set(fresh.id, computeCanonicalHash(stripUndefinedDeep(fresh)));
       }
+      await syncFamiliesFromCloud();
       return true;
     } catch (err) {
       console.error('Cloud load failed:', err);
@@ -467,12 +930,20 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     const profile = get().profiles[profileId];
     if (!profile) return;
 
+    const cleanProfile = stripUndefinedDeep(profile);
+    const nextHash = computeCanonicalHash(cleanProfile);
+    if (lastSyncedBinderHashes.get(profileId) === nextHash) {
+      set({ syncStatus: 'synced' });
+      return;
+    }
+
     set({ syncStatus: 'syncing' });
     try {
       // Full-document write, NOT { merge: true }: a merge never removes cards
       // deleted from the map, so cleared cards would linger in the cloud
       // forever. Trade-off: concurrent edits are last-write-wins per binder.
-      await setDoc(doc(db, 'users', user.uid, 'binders', profileId), profile);
+      await setDoc(doc(db, 'users', user.uid, 'binders', profileId), cleanProfile);
+      lastSyncedBinderHashes.set(profileId, nextHash);
       set({ syncStatus: 'synced', lastSyncedAt: Date.now() });
     } catch (err) {
       console.error('Cloud sync failed:', err);
@@ -485,7 +956,11 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     set({ syncStatus: 'syncing' });
     try {
       await Promise.all(
-        Object.values(get().profiles).map((p) => setDoc(doc(db!, 'users', uid, 'binders', p.id), p))
+        Object.values(get().profiles).map(async (p) => {
+          const clean = stripUndefinedDeep(p);
+          await setDoc(doc(db!, 'users', uid, 'binders', p.id), clean);
+          lastSyncedBinderHashes.set(p.id, computeCanonicalHash(clean));
+        })
       );
       set({ syncStatus: 'synced', lastSyncedAt: Date.now() });
     } catch (err) {
@@ -503,8 +978,20 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     set({ syncStatus: 'syncing' });
     try {
       await Promise.all(
-        Object.values(get().profiles).map((p) => setDoc(doc(db!, 'users', uid, 'binders', p.id), p))
+        Object.values(get().profiles).map(async (p) => {
+          const clean = stripUndefinedDeep(p);
+          await setDoc(doc(db!, 'users', uid, 'binders', p.id), clean);
+          lastSyncedBinderHashes.set(p.id, computeCanonicalHash(clean));
+        })
       );
+      const activeFamilyId = get().activeFamilyId;
+      const activeFamily = activeFamilyId ? get().families[activeFamilyId] : undefined;
+      if (activeFamily) {
+        const allCardIds = Object.keys(activeFamily.cards);
+        if (allCardIds.length > 0) {
+          await syncFamilyCardsDeltaToCloud(activeFamily.id, allCardIds, activeFamily.cards);
+        }
+      }
       set({ syncStatus: 'synced', lastSyncedAt: Date.now() });
       try {
         localStorage.setItem(
@@ -512,6 +999,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
           JSON.stringify({ profiles: get().profiles, activeProfileId: get().activeProfileId })
         );
       } catch {}
+      persistFamiliesCache(get, uid);
       return true;
     } catch (err) {
       console.error('Failed to force sync binders to cloud:', err);
@@ -523,9 +1011,18 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   resetToGuest: () => {
     for (const t of saveTimers.values()) clearTimeout(t);
     saveTimers.clear();
+    for (const t of familySaveTimers.values()) clearTimeout(t);
+    familySaveTimers.clear();
+    pendingFamilyCardIds.clear();
+    detachFamilyListener();
+    lastSyncedBinderHashes.clear();
+    clearFamilySyncCache();
     const guest = loadGuestState();
+    const guestFamilies = loadGuestFamilies();
     set({
       ...guest,
+      families: guestFamilies.families,
+      activeFamilyId: guestFamilies.activeFamilyId,
       syncStatus: 'idle',
       lastSyncedAt: null,
       cloudLoadedUid: null,
@@ -540,7 +1037,9 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
         game: 'lorcana',
         exportedAt: new Date().toISOString(),
         activeProfileId: state.activeProfileId,
+        activeFamilyId: state.activeFamilyId,
         profiles: state.profiles,
+        families: state.families,
       },
       null,
       2
@@ -617,10 +1116,17 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   importCollectionText: (text, options) => {
     const mode = options?.mode ?? 'merge';
     const finish = options?.finish ?? 'normal';
-    const profileId = options?.profileId ?? get().activeProfileId;
-    const profile = get().profiles[profileId];
+    const stateSnapshot = get();
+    const requestedId = options?.profileId;
+    const targetFamily = requestedId
+      ? stateSnapshot.families[requestedId]
+      : stateSnapshot.activeFamilyId
+        ? stateSnapshot.families[stateSnapshot.activeFamilyId]
+        : undefined;
+    const profileId = requestedId ?? stateSnapshot.activeProfileId;
+    const profile = targetFamily ? undefined : stateSnapshot.profiles[profileId];
 
-    if (!profile) {
+    if (!targetFamily && !profile) {
       return {
         success: false,
         message: 'Active binder not found.',
@@ -646,29 +1152,46 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       };
     }
 
-    let cards = { ...profile.cards };
+    let cards = { ...(targetFamily ? targetFamily.cards : profile!.cards) };
+    const touchedIds: string[] = [];
     for (const item of parseResult.cards) {
       const entry = cards[item.cardId] ?? emptyEntry(item.cardId);
       const currentQty = entry.variants[finish] ?? 0;
       const nextQty = mode === 'replace' ? item.quantity : currentQty + item.quantity;
       const variants = pruneVariants({ ...entry.variants, [finish]: nextQty });
       cards = putEntry(cards, item.cardId, { ...entry, variants });
+      touchedIds.push(item.cardId);
     }
 
-    const nextProfile: CollectionProfile = {
-      ...profile,
-      cards,
-      updatedAt: Date.now(),
-    };
+    if (targetFamily) {
+      const nextFamily: FamilyGroup = {
+        ...targetFamily,
+        cards,
+        updatedAt: Date.now(),
+      };
+      set((state) => ({
+        families: {
+          ...state.families,
+          [targetFamily.id]: nextFamily,
+        },
+      }));
+      triggerFamilySave(get, targetFamily.id, touchedIds);
+    } else {
+      const nextProfile: CollectionProfile = {
+        ...profile!,
+        cards,
+        updatedAt: Date.now(),
+      };
 
-    set((state) => ({
-      profiles: {
-        ...state.profiles,
-        [profileId]: nextProfile,
-      },
-    }));
+      set((state) => ({
+        profiles: {
+          ...state.profiles,
+          [profileId]: nextProfile,
+        },
+      }));
 
-    triggerSave(get, profileId);
+      triggerSave(get, profileId);
+    }
 
     const finishLabel = finish === 'foil' ? 'Foil' : 'Normal';
     const modeLabel = mode === 'replace' ? 'set' : 'added';
@@ -686,10 +1209,17 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   importBatchCards: (cardsList, options) => {
     const mode = options?.mode ?? 'merge';
     const defaultFinish = options?.defaultFinish ?? 'normal';
-    const profileId = options?.profileId ?? get().activeProfileId;
-    const profile = get().profiles[profileId];
+    const stateSnapshot = get();
+    const requestedId = options?.profileId;
+    const targetFamily = requestedId
+      ? stateSnapshot.families[requestedId]
+      : stateSnapshot.activeFamilyId
+        ? stateSnapshot.families[stateSnapshot.activeFamilyId]
+        : undefined;
+    const profileId = requestedId ?? stateSnapshot.activeProfileId;
+    const profile = targetFamily ? undefined : stateSnapshot.profiles[profileId];
 
-    if (!profile) {
+    if (!targetFamily && !profile) {
       return {
         success: false,
         message: 'Active binder not found.',
@@ -707,7 +1237,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       };
     }
 
-    let cards = { ...profile.cards };
+    let cards = { ...(targetFamily ? targetFamily.cards : profile!.cards) };
     let importedTotal = 0;
     const distinctSet = new Set<string>();
 
@@ -722,26 +1252,42 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       distinctSet.add(item.cardId);
     }
 
-    const nextProfile: CollectionProfile = {
-      ...profile,
-      cards,
-      updatedAt: Date.now(),
-    };
+    const targetName = targetFamily ? targetFamily.name : profile!.name;
+    if (targetFamily) {
+      const nextFamily: FamilyGroup = {
+        ...targetFamily,
+        cards,
+        updatedAt: Date.now(),
+      };
+      set((state) => ({
+        families: {
+          ...state.families,
+          [targetFamily.id]: nextFamily,
+        },
+      }));
+      triggerFamilySave(get, targetFamily.id, [...distinctSet]);
+    } else {
+      const nextProfile: CollectionProfile = {
+        ...profile!,
+        cards,
+        updatedAt: Date.now(),
+      };
 
-    set((state) => ({
-      profiles: {
-        ...state.profiles,
-        [profileId]: nextProfile,
-      },
-    }));
+      set((state) => ({
+        profiles: {
+          ...state.profiles,
+          [profileId]: nextProfile,
+        },
+      }));
 
-    triggerSave(get, profileId);
+      triggerSave(get, profileId);
+    }
 
     const modeLabel = mode === 'replace' ? 'set' : 'added';
 
     return {
       success: true,
-      message: `Successfully ${modeLabel} ${importedTotal} card${importedTotal === 1 ? '' : 's'} (${distinctSet.size} distinct) to binder "${profile.name}".`,
+      message: `Successfully ${modeLabel} ${importedTotal} card${importedTotal === 1 ? '' : 's'} (${distinctSet.size} distinct) to binder "${targetName}".`,
       cardsImportedCount: importedTotal,
       distinctCardsCount: distinctSet.size,
     };
