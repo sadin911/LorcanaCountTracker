@@ -258,3 +258,6 @@
 
 [2026-12-15 19:02] Major | Antigravity | Deploy | Attached custom domain lore.tcgcount.com & verified live MCP OAuth
 [2026-12-15 19:02] Major | Antigravity | Release | v0.10.0 - Family Mode shared vaults & Remote OAuth 2.1 MCP Server
+
+[2026-12-15 19:18] Major | Antigravity | Edit | Header & OTAUpdateButton - fix overlap across mobile/tablet/desktop viewports
+[2026-12-15 19:18] Major | Antigravity | Test | Passed 4-layer gate: oxlint, build, 70 vitest, 40 Playwright E2E (incl overlap check)

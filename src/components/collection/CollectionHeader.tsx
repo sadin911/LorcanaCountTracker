@@ -25,11 +25,11 @@ function getSyncBadge(status: string, hasUser: boolean) {
   const currentStatus = hasUser ? status : 'idle';
   switch (currentStatus) {
     case 'syncing':
-      return { text: `Syncing… (v${APP_VERSION})`, className: 'bg-sky-950/80 text-sky-300 border-sky-600/50', dot: 'bg-sky-400 animate-pulse' };
+      return { text: `Syncing · v${APP_VERSION}`, className: 'bg-sky-950/80 text-sky-300 border-sky-600/50', dot: 'bg-sky-400 animate-pulse' };
     case 'synced':
-      return { text: `Cloud Active (v${APP_VERSION})`, className: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50', dot: 'bg-emerald-400' };
+      return { text: `Cloud · v${APP_VERSION}`, className: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50', dot: 'bg-emerald-400' };
     case 'error':
-      return { text: `Sync Error (v${APP_VERSION})`, className: 'bg-rose-950/80 text-rose-300 border-rose-600/50', dot: 'bg-rose-400' };
+      return { text: `Sync Error · v${APP_VERSION}`, className: 'bg-rose-950/80 text-rose-300 border-rose-600/50', dot: 'bg-rose-400' };
     default:
       return { text: `v${APP_VERSION}`, className: 'bg-slate-800/80 text-slate-400 border-slate-700/60', dot: 'bg-slate-500' };
   }
@@ -96,23 +96,25 @@ export function CollectionHeader({
       {/* Signature Disney Lorcana Gold Filigree Header Line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#c8b07b] to-transparent" />
 
-      <div className="px-3 sm:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
+      <div className="px-2.5 sm:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
         {/* MOBILE LAYOUT (2 Rows: Top Identity & Actions, Bottom Sync & Binder Info) */}
         <div className="flex flex-col gap-2 sm:hidden">
           {/* Row 1: Logo, Title, Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <img
                 src={logoUrl}
                 alt="Disney Lorcana TCG"
-                className="h-7 w-auto object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-md object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
               />
-              <span className="text-[10px] uppercase font-extrabold tracking-widest text-[#dfc792] px-2 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm shrink-0">
+              <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#dfc792] px-1.5 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm shrink-0 whitespace-nowrap">
                 Tracker
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <OTAUpdateButton variant="badge" />
 
               {/* Install PWA Button (Mobile) */}
@@ -120,11 +122,11 @@ export function CollectionHeader({
                 <button
                   type="button"
                   onClick={handleInstallClick}
+                  aria-label="Install Lorcana Tracker App"
                   title="Install Lorcana Tracker App"
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold shrink-0"
+                  className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold shrink-0"
                 >
                   <span className="text-sm">📲</span>
-                  <span className="hidden xs:inline">Install</span>
                 </button>
               )}
 
@@ -134,7 +136,7 @@ export function CollectionHeader({
                 data-testid="mobile-binder-picker-btn"
                 onClick={() => setShowProfiles(true)}
                 title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group text-slate-200 hover:text-[#dfc792] min-h-[36px]"
+                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group text-slate-200 hover:text-[#dfc792] min-h-[36px] shrink-0"
               >
                 <span className="text-sm">{activeProfile?.icon ?? '📘'}</span>
                 <span className="text-amber-400/80 text-[10px]">▾</span>
@@ -268,7 +270,7 @@ export function CollectionHeader({
                   type="button"
                   disabled={authLoading}
                   onClick={() => void signIn()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px]"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px] shrink-0 whitespace-nowrap"
                 >
                   <span>☁️</span>
                   <span>Sign In</span>
@@ -279,9 +281,9 @@ export function CollectionHeader({
 
           {/* Row 2: Sync Badge, Currency & Active Binder Name */}
           <div className="flex items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold ${badge.className}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold whitespace-nowrap shrink-0 ${badge.className}`}
                 title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
@@ -290,7 +292,7 @@ export function CollectionHeader({
               <CurrencySelector variant="compact" />
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
                 data-testid="import-button"
@@ -298,7 +300,7 @@ export function CollectionHeader({
                   setShowTextImport(true);
                 }}
                 title="Import cards (Voice & Text)"
-                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 py-1 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 py-1 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
               >
                 <span>📥</span>
                 <span>Import</span>
@@ -307,30 +309,32 @@ export function CollectionHeader({
               <button
                 type="button"
                 onClick={() => setShowProfiles(true)}
-                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold truncate max-w-[120px] flex items-center gap-1 bg-[#1b2038]/60 px-2 py-1 rounded-lg border border-[#c8b07b]/20"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold min-w-0 max-w-[115px] flex items-center gap-1 bg-[#1b2038]/60 px-2 py-1 rounded-lg border border-[#c8b07b]/20"
               >
-                <span>{activeProfile?.icon ?? '📘'}</span>
+                <span className="shrink-0">{activeProfile?.icon ?? '📘'}</span>
                 <span className="truncate">{activeProfile?.name ?? 'Binder'}</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* DESKTOP / TABLET LAYOUT (Single Row) */}
-        <div className="hidden sm:flex items-center justify-between gap-2.5">
+        {/* DESKTOP / TABLET LAYOUT (Wraps cleanly without overlap below xl) */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* Logo & Identity */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <img
               src={logoUrl}
               alt="Disney Lorcana TCG"
-              className="h-9 w-auto object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
+              width={36}
+              height={36}
+              className="h-8 w-8 lg:h-9 lg:w-9 rounded-lg object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
             />
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-xs uppercase font-extrabold tracking-widest text-[#dfc792] px-2 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm">
+              <span className="text-xs uppercase font-extrabold tracking-widest text-[#dfc792] px-2 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm whitespace-nowrap">
                 Tracker
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${badge.className}`}
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${badge.className}`}
                 title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
@@ -340,7 +344,7 @@ export function CollectionHeader({
           </div>
 
           {/* Right Action Tools */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 lg:gap-2 min-w-0">
             {/* Currency Selector */}
             <CurrencySelector variant="dropdown" />
 
@@ -350,7 +354,7 @@ export function CollectionHeader({
                 type="button"
                 onClick={onSwitchToDeck}
                 title="Open Deck Builder"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold group"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold group shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm group-hover:scale-110 transition-transform">🃏</span>
                 <span>Decks</span>
@@ -363,14 +367,14 @@ export function CollectionHeader({
               data-testid="desktop-binder-picker-btn"
               onClick={() => setShowProfiles(true)}
               title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">{activeProfile?.icon ?? '📘'}</span>
-              <span className="max-w-[140px] truncate font-bold text-slate-200">
+              <span className="max-w-[110px] xl:max-w-[140px] truncate font-bold text-slate-200">
                 {activeProfile?.name ?? 'Binder'}
               </span>
               {isFamilyActive && (
-                <span className="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
+                <span className="hidden xl:inline px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
                   Family
                 </span>
               )}
@@ -381,16 +385,17 @@ export function CollectionHeader({
               <button
                 type="button"
                 data-testid="btn-open-family-mode"
+                aria-label="Family Mode"
                 onClick={onOpenFamilyMode}
                 title="Family Mode — Shared Collection Vaults"
-                className={`flex p-2 px-3 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold ${
+                className={`flex px-2.5 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap ${
                   isFamilyActive
                     ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-100'
                     : 'bg-[#1b2038] border-[#c8b07b]/30 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792]'
                 }`}
               >
                 <span className="text-sm">👨‍👩‍👧‍👦</span>
-                <span>Family</span>
+                <span className="hidden xl:inline">Family</span>
               </button>
             )}
 
@@ -398,12 +403,13 @@ export function CollectionHeader({
               <button
                 type="button"
                 data-testid="btn-open-mcp-guide"
+                aria-label="Connect AI (MCP)"
                 onClick={onOpenMcpGuide}
                 title="Connect AI Assistant (Remote MCP OAuth 2.1)"
-                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold"
+                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm">🤖</span>
-                <span>MCP</span>
+                <span className="hidden xl:inline">MCP</span>
               </button>
             )}
 
@@ -411,15 +417,16 @@ export function CollectionHeader({
             <button
               type="button"
               data-testid="voice-import-button"
+              aria-label="Voice card collector"
               onClick={() => {
                 setImportInitialTab('voice');
                 setShowTextImport(true);
               }}
               title="Voice card collector (Speak card numbers or names)"
-              className="flex p-2 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792]/15 via-[#c8b07b]/15 to-[#dfc792]/20 hover:from-[#dfc792]/25 hover:to-[#dfc792]/30 border border-[#c8b07b]/40 hover:border-[#dfc792] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold group"
+              className="flex px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792]/15 via-[#c8b07b]/15 to-[#dfc792]/20 hover:from-[#dfc792]/25 hover:to-[#dfc792]/30 border border-[#c8b07b]/40 hover:border-[#dfc792] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold group shrink-0 whitespace-nowrap"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">🎙️</span>
-              <span>Voice</span>
+              <span className="hidden xl:inline">Voice</span>
             </button>
 
             {/* Import Cards from Text */}
@@ -431,7 +438,7 @@ export function CollectionHeader({
                 setShowTextImport(true);
               }}
               title="Import cards from voice or text (e.g. Set13 1,3)"
-              className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px]"
+              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">📥</span>
               <span className="font-bold">Import</span>
@@ -440,12 +447,13 @@ export function CollectionHeader({
             {/* Backup / Export */}
             <button
               type="button"
+              aria-label="Backup and restore collection"
               onClick={() => setShowBackup(true)}
               title="Backup & restore collection"
-              className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px]"
+              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">💾</span>
-              <span className="font-bold">Backup</span>
+              <span className="hidden 2xl:inline font-bold">Backup</span>
             </button>
 
             {/* OTA Update Button */}
@@ -455,12 +463,13 @@ export function CollectionHeader({
             {!isInstalled && (
               <button
                 type="button"
+                aria-label="Install Lorcana Tracker App"
                 onClick={handleInstallClick}
                 title="Install Lorcana Tracker App"
-                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] group"
+                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] group shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm group-hover:scale-110 transition-transform">📲</span>
-                <span className="font-bold">Install</span>
+                <span className="hidden xl:inline font-bold">Install</span>
               </button>
             )}
 
@@ -468,12 +477,12 @@ export function CollectionHeader({
             {!isFirebaseConfigured ? (
               <span
                 title="Set VITE_FIREBASE_* in .env.local to enable cloud sync"
-                className="px-2 py-1 rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium flex items-center min-h-[36px]"
+                className="px-2 py-1 rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium flex items-center min-h-[36px] shrink-0 whitespace-nowrap"
               >
                 Offline
               </span>
             ) : user ? (
-              <div className="relative">
+              <div className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowUserMenu((v) => !v)}
@@ -536,6 +545,17 @@ export function CollectionHeader({
                             <span>Connect AI (MCP)</span>
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowUserMenu(false);
+                            setShowBackup(true);
+                          }}
+                          className="w-full py-2 px-2.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-slate-200 hover:text-[#dfc792] transition-colors flex items-center justify-center gap-1.5"
+                        >
+                          <span>💾</span>
+                          <span>Backup &amp; Restore</span>
+                        </button>
                       </div>
 
                       <button
@@ -557,7 +577,7 @@ export function CollectionHeader({
                 type="button"
                 disabled={authLoading}
                 onClick={() => void signIn()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px]"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px] shrink-0 whitespace-nowrap"
               >
                 <span>☁️</span>
                 <span>Sign In</span>
@@ -591,10 +611,10 @@ export function CollectionHeader({
                 type="button"
                 data-testid="stats-family-badge"
                 onClick={onOpenFamilyMode}
-                className="px-2.5 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-100 font-bold flex items-center gap-1 hover:bg-indigo-500/30"
+                className="px-2.5 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/50 text-indigo-100 font-bold flex items-center gap-1 hover:bg-indigo-500/30 min-w-0 max-w-[200px] sm:max-w-[260px]"
               >
-                <span>👨‍👩‍👧‍👦</span>
-                <span>Family: {activeProfile?.name}</span>
+                <span className="shrink-0">👨‍👩‍👧‍👦</span>
+                <span className="truncate">Family: {activeProfile?.name}</span>
               </button>
             )}
             <span className="px-2.5 py-0.5 rounded-lg bg-[#1b2038]/90 border border-[#c8b07b]/20 text-slate-300 flex items-center gap-1.5">

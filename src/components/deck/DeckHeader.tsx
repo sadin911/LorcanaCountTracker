@@ -13,11 +13,11 @@ function getSyncBadge(status: string, hasUser: boolean) {
   const currentStatus = hasUser ? status : 'idle';
   switch (currentStatus) {
     case 'syncing':
-      return { text: `Syncing… (v${APP_VERSION})`, className: 'bg-sky-950/80 text-sky-300 border-sky-600/50', dot: 'bg-sky-400 animate-pulse' };
+      return { text: `Syncing · v${APP_VERSION}`, className: 'bg-sky-950/80 text-sky-300 border-sky-600/50', dot: 'bg-sky-400 animate-pulse' };
     case 'synced':
-      return { text: `Cloud Active (v${APP_VERSION})`, className: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50', dot: 'bg-emerald-400' };
+      return { text: `Cloud · v${APP_VERSION}`, className: 'bg-emerald-950/80 text-emerald-300 border-emerald-600/50', dot: 'bg-emerald-400' };
     case 'error':
-      return { text: `Sync Error (v${APP_VERSION})`, className: 'bg-rose-950/80 text-rose-300 border-rose-600/50', dot: 'bg-rose-400' };
+      return { text: `Sync Error · v${APP_VERSION}`, className: 'bg-rose-950/80 text-rose-300 border-rose-600/50', dot: 'bg-rose-400' };
     default:
       return { text: `v${APP_VERSION}`, className: 'bg-slate-800/80 text-slate-400 border-slate-700/60', dot: 'bg-slate-500' };
   }
@@ -87,17 +87,17 @@ export function DeckHeader({
       {/* Signature Disney Lorcana Gold Filigree Header Line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#c8b07b] to-transparent" />
 
-      <div className="px-3 sm:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
+      <div className="px-2.5 sm:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
         {/* MOBILE LAYOUT (2 Rows: Top Identity & Actions, Bottom Sync & Deck Status) */}
         <div className="flex flex-col gap-2 sm:hidden">
           {/* Row 1: Left Logo/Back + Right Actions */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 shrink-0">
               {isEditing && onBackToDecks ? (
                 <button
                   type="button"
                   onClick={onBackToDecks}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792] transition-all font-bold text-xs active:scale-95 shadow-sm min-h-[36px] shrink-0"
+                  className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792] transition-all font-bold text-xs active:scale-95 shadow-sm min-h-[36px] shrink-0 whitespace-nowrap"
                 >
                   <span>‹</span>
                   <span>Decks</span>
@@ -107,16 +107,18 @@ export function DeckHeader({
                   <img
                     src={logoUrl}
                     alt="Disney Lorcana TCG"
-                    className="h-7 w-auto object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
+                    width={28}
+                    height={28}
+                    className="h-7 w-7 rounded-md object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
                   />
-                  <span className="text-[10px] uppercase font-extrabold tracking-widest text-[#dfc792] px-1.5 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm shrink-0">
+                  <span className="text-[10px] uppercase font-extrabold tracking-wider text-[#dfc792] px-1.5 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm shrink-0 whitespace-nowrap">
                     Decks
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <OTAUpdateButton variant="badge" />
 
               {/* Install PWA Button (Mobile) */}
@@ -124,11 +126,11 @@ export function DeckHeader({
                 <button
                   type="button"
                   onClick={handleInstallClick}
+                  aria-label="Install Lorcana Tracker App"
                   title="Install Lorcana Tracker App"
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold shrink-0"
+                  className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold shrink-0"
                 >
                   <span className="text-sm">📲</span>
-                  <span className="hidden xs:inline">Install</span>
                 </button>
               )}
 
@@ -136,8 +138,9 @@ export function DeckHeader({
               <button
                 type="button"
                 onClick={onOpenImportExport}
+                aria-label="Import & Export deck"
                 title="Import & Export deck"
-                className="p-2 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm flex items-center justify-center min-h-[36px]"
+                className="px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm flex items-center justify-center min-h-[36px] shrink-0"
               >
                 <span className="text-sm">📥</span>
               </button>
@@ -148,7 +151,7 @@ export function DeckHeader({
                 data-testid="mobile-binder-picker-btn"
                 onClick={() => setShowProfiles(true)}
                 title="Select binder to compare missing cards"
-                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"
+                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px] shrink-0"
               >
                 <span className="text-sm">{activeProfile?.icon ?? '📘'}</span>
                 <span className="text-amber-400/80 text-[10px]">▾</span>
@@ -266,7 +269,7 @@ export function DeckHeader({
                     type="button"
                     onClick={() => signIn()}
                     disabled={authLoading}
-                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-1.5 min-h-[36px]"
+                    className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-1 min-h-[36px] shrink-0 whitespace-nowrap"
                   >
                     <span>☁️</span>
                     <span>{authLoading ? '...' : 'Sign In'}</span>
@@ -279,7 +282,7 @@ export function DeckHeader({
           {/* Row 2: Sync Badge & Active Deck/Binder Info */}
           <div className="flex items-center justify-between gap-2 px-1">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold ${badge.className}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold whitespace-nowrap shrink-0 ${badge.className}`}
               title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
             >
               <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
@@ -298,32 +301,34 @@ export function DeckHeader({
           </div>
         </div>
 
-        {/* DESKTOP / TABLET LAYOUT (Single Row) */}
-        <div className="hidden sm:flex items-center justify-between gap-2.5">
+        {/* DESKTOP / TABLET LAYOUT (Wraps cleanly without overlap below xl) */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {/* Left: Logo or Back Button */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0 max-w-full">
             {isEditing && onBackToDecks ? (
               <button
                 type="button"
                 onClick={onBackToDecks}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792] transition-all font-bold text-xs sm:text-sm active:scale-95 shadow-sm min-h-[36px]"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792] transition-all font-bold text-xs sm:text-sm active:scale-95 shadow-sm min-h-[36px] shrink-0 whitespace-nowrap"
               >
                 <span>‹</span>
                 <span>Decks</span>
               </button>
             ) : (
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
                 <img
                   src={logoUrl}
                   alt="Disney Lorcana TCG"
-                  className="h-9 w-auto object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
+                  width={36}
+                  height={36}
+                  className="h-8 w-8 lg:h-9 lg:w-9 rounded-lg object-contain drop-shadow-[0_2px_10px_rgba(200,176,123,0.35)] shrink-0 select-none"
                 />
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-xs uppercase font-extrabold tracking-widest text-[#dfc792] px-2 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm">
+                  <span className="text-xs uppercase font-extrabold tracking-widest text-[#dfc792] px-2 py-0.5 rounded-lg bg-[#c8b07b]/15 border border-[#c8b07b]/30 shadow-sm whitespace-nowrap">
                     Deck Builder
                   </span>
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold ${badge.className}`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${badge.className}`}
                     title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
                   >
                     <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
@@ -335,20 +340,24 @@ export function DeckHeader({
 
             {isEditing && deckName && (
               <div className="hidden md:flex items-center gap-2 min-w-0 border-l border-slate-700 pl-3">
-                <span className="text-xs text-[#c8b07b]/70 font-semibold uppercase tracking-wider">Editing Deck:</span>
-                <span className="text-sm font-black text-[#dfc792] truncate max-w-xs">{deckName}</span>
+                <span className="hidden xl:inline text-xs text-[#c8b07b]/70 font-semibold uppercase tracking-wider shrink-0">
+                  Editing Deck:
+                </span>
+                <span className="text-sm font-black text-[#dfc792] truncate max-w-[160px] xl:max-w-[240px]">
+                  {deckName}
+                </span>
               </div>
             )}
           </div>
 
           {/* Right Action Tools */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center justify-end gap-1.5 lg:gap-2 min-w-0">
             {/* Quick Switch to Collection */}
             {onSwitchToCollection && (
               <button
                 type="button"
                 onClick={onSwitchToCollection}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b2038]/80 hover:bg-[#1b2038] border border-slate-700 hover:border-[#c8b07b]/60 active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm min-h-[36px]"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038]/80 hover:bg-[#1b2038] border border-slate-700 hover:border-[#c8b07b]/60 active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm min-h-[36px] shrink-0 whitespace-nowrap"
               >
                 <span>📖</span>
                 <span className="font-semibold">Collection</span>
@@ -361,16 +370,16 @@ export function DeckHeader({
               data-testid="desktop-binder-picker-btn"
               onClick={() => setShowProfiles(true)}
               title="Select binder to compare missing cards"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px]"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">
                 {activeProfile?.icon ?? '📘'}
               </span>
-              <span className="max-w-[140px] truncate font-bold text-slate-200">
+              <span className="max-w-[110px] xl:max-w-[140px] truncate font-bold text-slate-200">
                 {activeProfile?.name ?? 'Binder'}
               </span>
               {isFamilyActive && (
-                <span className="px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
+                <span className="hidden xl:inline px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
                   Family
                 </span>
               )}
@@ -380,28 +389,30 @@ export function DeckHeader({
             {onOpenFamilyMode && (
               <button
                 type="button"
+                aria-label="Family Mode"
                 onClick={onOpenFamilyMode}
                 title="Family Mode — Shared Collection Vaults"
-                className={`flex p-2 px-3 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold ${
+                className={`flex px-2.5 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap ${
                   isFamilyActive
                     ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-100'
                     : 'bg-[#1b2038] border-[#c8b07b]/30 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792]'
                 }`}
               >
                 <span className="text-sm">👨‍👩‍👧‍👦</span>
-                <span>Family</span>
+                <span className="hidden xl:inline">Family</span>
               </button>
             )}
 
             {onOpenMcpGuide && (
               <button
                 type="button"
+                aria-label="Connect AI (MCP)"
                 onClick={onOpenMcpGuide}
                 title="Connect AI Assistant (Remote MCP OAuth 2.1)"
-                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold"
+                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm">🤖</span>
-                <span>MCP</span>
+                <span className="hidden xl:inline">MCP</span>
               </button>
             )}
 
@@ -412,12 +423,13 @@ export function DeckHeader({
             {!isInstalled && (
               <button
                 type="button"
+                aria-label="Install Lorcana Tracker App"
                 onClick={handleInstallClick}
                 title="Install Lorcana Tracker App"
-                className="flex p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] group"
+                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] group shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm group-hover:scale-110 transition-transform">📲</span>
-                <span className="font-bold">Install</span>
+                <span className="hidden xl:inline font-bold">Install</span>
               </button>
             )}
 
@@ -426,16 +438,18 @@ export function DeckHeader({
               type="button"
               onClick={onOpenImportExport}
               title="Import & Export deck"
-              className="p-2 px-3 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm flex items-center gap-1.5 min-h-[36px]"
+              className="px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm flex items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">📥</span>
-              <span className="font-bold">Import / Export</span>
+              <span className="font-bold">
+                Import<span className="hidden xl:inline"> / Export</span>
+              </span>
             </button>
 
             {/* Auth / Cloud Sync */}
             {isFirebaseConfigured ? (
               user ? (
-                <div className="relative">
+                <div className="relative shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowUserMenu(!showUserMenu)}
@@ -452,68 +466,97 @@ export function DeckHeader({
                         {user.displayName?.[0] ?? user.email?.[0] ?? 'U'}
                       </div>
                     )}
-                    <span className="font-bold max-w-[100px] truncate text-slate-200">
+                    <span className="hidden xl:inline font-bold max-w-[100px] truncate text-slate-200">
                       {user.displayName?.split(' ')[0] ?? 'Cloud'}
                     </span>
                     <span className="text-slate-400 text-[10px]">▾</span>
                   </button>
 
                   {showUserMenu && (
-                    <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#131627] border border-[#c8b07b]/40 shadow-2xl p-2.5 space-y-2 z-50 animate-in fade-in zoom-in-95 duration-150">
-                      <div className="px-2 py-1.5 border-b border-[#c8b07b]/15">
-                        <div className="text-xs font-black text-[#dfc792] truncate">{user.displayName || 'Illumite'}</div>
-                        <div className="text-[10px] text-slate-400 truncate">{user.email}</div>
-                      </div>
-                      <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-300">
-                        <span>App Version:</span>
-                        <span className="font-mono font-bold text-[#dfc792]">v{APP_VERSION}</span>
-                      </div>
-                      <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-300">
-                        <span>Cloud Status:</span>
-                        <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${badge.className}`}>
-                          {badge.text}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (user?.uid) {
-                            await loadUserDecksFromCloud(user.uid);
-                          }
-                        }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-850 text-slate-200 text-xs font-semibold transition-all flex items-center gap-2 border border-slate-800"
-                      >
-                        <span>🔄</span>
-                        <span>Sync Decks Now</span>
-                      </button>
-                      <div className="pt-1">
-                        <OTAUpdateButton variant="menu" />
-                      </div>
-                      {!isInstalled && (
+                    <>
+                      <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
+                      <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#131627] border border-[#c8b07b]/40 shadow-2xl p-2.5 space-y-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                        <div className="px-2 py-1.5 border-b border-[#c8b07b]/15">
+                          <div className="text-xs font-black text-[#dfc792] truncate">{user.displayName || 'Illumite'}</div>
+                          <div className="text-[10px] text-slate-400 truncate">{user.email}</div>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-300">
+                          <span>App Version:</span>
+                          <span className="font-mono font-bold text-[#dfc792]">v{APP_VERSION}</span>
+                        </div>
+                        <div className="flex items-center justify-between px-2 py-1 text-[11px] text-slate-300">
+                          <span>Cloud Status:</span>
+                          <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${badge.className}`}>
+                            {badge.text}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (user?.uid) {
+                              await loadUserDecksFromCloud(user.uid);
+                            }
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-slate-850 text-slate-200 text-xs font-semibold transition-all flex items-center gap-2 border border-slate-800"
+                        >
+                          <span>🔄</span>
+                          <span>Sync Decks Now</span>
+                        </button>
+                        <div className="pt-1 space-y-1.5">
+                          <OTAUpdateButton variant="menu" />
+                          {onOpenFamilyMode && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenFamilyMode();
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-400/40 text-xs font-semibold text-indigo-200 transition-colors flex items-center gap-2"
+                            >
+                              <span>👨‍👩‍👧‍👦</span>
+                              <span>Family Mode Vaults</span>
+                            </button>
+                          )}
+                          {onOpenMcpGuide && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowUserMenu(false);
+                                onOpenMcpGuide();
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center gap-2"
+                            >
+                              <span>🤖</span>
+                              <span>Connect AI (MCP)</span>
+                            </button>
+                          )}
+                        </div>
+                        {!isInstalled && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowUserMenu(false);
+                              handleInstallClick();
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center gap-2"
+                          >
+                            <span>📲</span>
+                            <span>Install App</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
+                            signOut();
                             setShowUserMenu(false);
-                            handleInstallClick();
                           }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-xl bg-[#1b2038] hover:bg-[#252c4d] border border-[#c8b07b]/40 text-xs font-semibold text-[#dfc792] transition-colors flex items-center gap-2"
+                          className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-rose-950/40 text-rose-300 hover:text-rose-200 border border-transparent hover:border-rose-800/40 text-xs font-semibold transition-all flex items-center gap-2"
                         >
-                          <span>📲</span>
-                          <span>Install App</span>
+                          <span>🚪</span>
+                          <span>Sign Out</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          signOut();
-                          setShowUserMenu(false);
-                        }}
-                        className="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-rose-950/40 text-rose-300 hover:text-rose-200 border border-transparent hover:border-rose-800/40 text-xs font-semibold transition-all flex items-center gap-2"
-                      >
-                        <span>🚪</span>
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
+                      </div>
+                    </>
                   )}
                 </div>
               ) : (
@@ -521,7 +564,7 @@ export function DeckHeader({
                   type="button"
                   onClick={() => signIn()}
                   disabled={authLoading}
-                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-1.5 min-h-[36px]"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 active:scale-95 transition-all flex items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
                 >
                   <span>☁️</span>
                   <span>{authLoading ? '...' : 'Sign In'}</span>

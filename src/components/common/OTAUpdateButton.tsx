@@ -64,13 +64,19 @@ export function OTAUpdateButton({ variant = 'toolbar', className = '' }: Props) 
   }
 
   if (variant === 'badge') {
+    const label = isUpdating
+      ? 'Updating…'
+      : isChecking
+        ? 'Checking…'
+        : 'Update OTA';
     return (
       <button
         type="button"
         onClick={handleClick}
         disabled={isChecking || isUpdating}
+        aria-label={needRefresh ? 'Update app Over-The-Air' : 'Check for updates'}
         title={needRefresh ? 'New update available! Tap to reload' : 'Check for updates'}
-        className={`px-2.5 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer ${
+        className={`px-2 sm:px-2.5 py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer min-h-[36px] shrink-0 whitespace-nowrap ${
           needRefresh
             ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 animate-bounce ring-2 ring-amber-300'
             : 'bg-slate-800/90 text-amber-300/80 hover:text-amber-300 hover:bg-slate-800 border border-amber-500/30'
@@ -79,9 +85,9 @@ export function OTAUpdateButton({ variant = 'toolbar', className = '' }: Props) 
         <span className={isChecking || isUpdating ? 'animate-spin' : ''}>
           {needRefresh ? '🚀' : '⚡'}
         </span>
-        <span className="hidden sm:inline">
-          {isUpdating ? 'Updating...' : isChecking ? 'Checking...' : needRefresh ? 'Update OTA' : 'Check Update'}
-        </span>
+        {(needRefresh || isChecking || isUpdating) && (
+          <span className="hidden sm:inline">{label}</span>
+        )}
       </button>
     );
   }
