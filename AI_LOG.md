@@ -250,3 +250,8 @@
 [2026-12-15 18:39] Major | Antigravity | Test | Passed Phase 1 lint, build & 67 vitest tests
 [2026-12-15 18:49] Major | Antigravity | Feature | Added Remote OAuth 2.1 MCP server (/mcp) with 18 Lorcana, Family & Deck tools
 [2026-12-15 18:49] Major | Antigravity | Test | Passed 5-layer gate: oxlint, build, 70 vitest, 38 E2E & wrangler dry-run
+
+[2026-12-15 18:55] Major | Antigravity | Edit | package.json, package-lock.json, version.ts - bump version to v0.10.0
+[2026-12-15 18:55] Major | Antigravity | Test | Passed v0.10.0 4-layer gate: oxlint, build, 70 vitest, 38 Playwright E2E
+[2026-12-15 18:56] Major | Antigravity | Deploy | Released firestore.rules to Firebase project lorcanacounttracker
+[2026-12-15 18:57] Major | Antigravity | Deploy | Deployed Worker & secrets to workers.dev; pending lore.tcgcount.com CNAME removal
