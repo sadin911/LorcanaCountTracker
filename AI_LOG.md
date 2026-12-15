@@ -255,3 +255,6 @@
 [2026-12-15 18:55] Major | Antigravity | Test | Passed v0.10.0 4-layer gate: oxlint, build, 70 vitest, 38 Playwright E2E
 [2026-12-15 18:56] Major | Antigravity | Deploy | Released firestore.rules to Firebase project lorcanacounttracker
 [2026-12-15 18:57] Major | Antigravity | Deploy | Deployed Worker & secrets to workers.dev; pending lore.tcgcount.com CNAME removal
+
+[2026-12-15 19:02] Major | Antigravity | Deploy | Attached custom domain lore.tcgcount.com & verified live MCP OAuth
+[2026-12-15 19:02] Major | Antigravity | Release | v0.10.0 - Family Mode shared vaults & Remote OAuth 2.1 MCP Server
