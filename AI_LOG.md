@@ -265,4 +265,4 @@
 [2026-12-15 19:33] Major | Antigravity | Edit | package.json, package-lock.json, version.ts - bump version to v0.10.1
 [2026-12-15 19:33] Major | Antigravity | Test | Passed v0.10.1 4-layer gate: oxlint, build, 70 vitest, 40 Playwright E2E
 [2026-12-15 19:33] Major | Antigravity | Deploy | Deployed v0.10.1 Worker & assets to lore.tcgcount.com
-[2026-12-15 19:33] Major | Antigravity | Release | v0.10.1 - Responsive header overlap fix across mobile/tablet/desktop viewports
+[2026-12-15 19:33] Major | Antigravity | Release | v0.10.1 - Responsive header overlap fix across mobile/tablet/desktop viewports[2026-12-19 03:42] Major | Antigravity | Edit | package.json - add standard 4-layer gate script
