@@ -1,12 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { analytics, type AnalyticsSummary } from '../../utils/analytics';
 import { AdminAuthGate } from './AdminAuthGate';
 import { AdminPriceManager } from './AdminPriceManager';
 import { INK_STYLES } from '../../constants/lorcana';
 import { LorcanaInkIcon } from '../icons/LorcanaIcons';
 import { useAuthStore } from '../../store/authStore';
+import { ALL_CARDS, ALL_SETS } from '../../data/catalogue';
+import {
+  fetchAdminCloudMetrics,
+  fetchSingleUserCloudStats,
+  getCachedAdminCloudMetrics,
+  getCatalogAdminOverview,
+  type AdminCloudMetrics,
+} from '../../services/adminAnalyticsService';
 
-type AdminTab = 'overview' | 'pricing' | 'cards' | 'trends' | 'events' | 'ga4';
+type AdminTab = 'overview' | 'users' | 'pricing' | 'cards' | 'trends' | 'events' | 'ga4';
+
+function formatRelativeTime(timestamp?: number): string {
+  if (!timestamp) return 'Never';
+  const diffMs = Date.now() - timestamp;
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(timestamp).toLocaleDateString();
+}
 
 export function AdminPage() {
   const user = useAuthStore((s) => s.user);
@@ -14,12 +35,98 @@ export function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [summary, setSummary] = useState<AnalyticsSummary>(() => analytics.getSummary());
+  const [cloudMetrics, setCloudMetrics] = useState<AdminCloudMetrics | null>(() =>
+    getCachedAdminCloudMetrics()
+  );
+  const [isLoadingCloud, setIsLoadingCloud] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [copiedUid, setCopiedUid] = useState<string | null>(null);
+  const [refreshingUid, setRefreshingUid] = useState<string | null>(null);
+
+  const catalogOverview = useMemo(() => getCatalogAdminOverview(ALL_CARDS, ALL_SETS), []);
 
   const gaId = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim() || null;
 
+  const loadCloudMetrics = useCallback(async () => {
+    setIsLoadingCloud(true);
+    try {
+      const next = await fetchAdminCloudMetrics();
+      setCloudMetrics(next);
+    } finally {
+      setIsLoadingCloud(false);
+    }
+  }, []);
+
   const refresh = () => {
     setSummary(analytics.getSummary());
+    if (isAuthenticated) {
+      void loadCloudMetrics();
+    }
   };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      void loadCloudMetrics();
+    }
+  }, [isAuthenticated, loadCloudMetrics]);
+
+  const handleCopyUid = async (uid: string) => {
+    try {
+      await navigator.clipboard.writeText(uid);
+      setCopiedUid(uid);
+      window.setTimeout(() => setCopiedUid((prev) => (prev === uid ? null : prev)), 1800);
+    } catch {
+      // Clipboard API unavailable in some non-HTTPS environments
+    }
+  };
+
+  const handleRefreshUserStats = async (uid: string) => {
+    setRefreshingUid(uid);
+    try {
+      const stats = await fetchSingleUserCloudStats(uid);
+      if (stats) {
+        setCloudMetrics((prev) => {
+          if (!prev) return prev;
+          const nextList = prev.users.list.map((u) => (u.uid === uid ? { ...u, ...stats } : u));
+          let totalBindersAcrossUsers = 0;
+          let totalUniqueCardsAcrossUsers = 0;
+          let totalCardsAcrossUsers = 0;
+          let totalDecksAcrossUsers = 0;
+          for (const u of nextList) {
+            totalBindersAcrossUsers += u.binderCount ?? 0;
+            totalUniqueCardsAcrossUsers += u.uniqueCardsOwned ?? 0;
+            totalCardsAcrossUsers += u.totalCardsOwned ?? 0;
+            totalDecksAcrossUsers += u.deckCount ?? 0;
+          }
+          return {
+            ...prev,
+            users: {
+              ...prev.users,
+              totalBindersAcrossUsers,
+              totalUniqueCardsAcrossUsers,
+              totalCardsAcrossUsers,
+              totalDecksAcrossUsers,
+              list: nextList,
+            },
+          };
+        });
+      }
+    } finally {
+      setRefreshingUid(null);
+    }
+  };
+
+  const filteredUsers = useMemo(() => {
+    const list = cloudMetrics?.users.list ?? [];
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (u) =>
+        (u.displayName ?? '').toLowerCase().includes(q) ||
+        (u.email ?? '').toLowerCase().includes(q) ||
+        u.uid.toLowerCase().includes(q)
+    );
+  }, [cloudMetrics, userSearch]);
 
   const returnToTracker = () => {
     // Clear admin query/hash and return to main app
@@ -149,13 +256,24 @@ export function AdminPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('overview')}
-                className={`px-4 py-2 rounded-xl transition-all ${
+                className={`px-4 py-2 rounded-xl transition-all whitespace-nowrap ${
                   activeTab === 'overview'
                     ? 'bg-gradient-to-r from-[#b39552] to-[#dfc792] text-[#131627] font-extrabold shadow'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-[#1b2038]'
                 }`}
               >
                 📈 Analytics Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('users')}
+                className={`px-4 py-2 rounded-xl transition-all whitespace-nowrap ${
+                  activeTab === 'users'
+                    ? 'bg-gradient-to-r from-[#b39552] to-[#dfc792] text-[#131627] font-extrabold shadow'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#1b2038]'
+                }`}
+              >
+                👥 Cloud Users ({cloudMetrics?.users.total ?? 0})
               </button>
               <button
                 type="button"
@@ -239,8 +357,225 @@ export function AdminPage() {
             {/* Content Body */}
             {activeTab === 'pricing' && <AdminPriceManager />}
 
+            {activeTab === 'users' && (
+              <div className="space-y-6">
+                {/* Active Users & Collection Summary KPIs */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/25 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Cloud Users</p>
+                    <p className="text-3xl font-black text-[#dfc792]">
+                      {(cloudMetrics?.users.total ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {(cloudMetrics?.users.totalBindersAcrossUsers ?? 0).toLocaleString()} binders ·{' '}
+                      {(cloudMetrics?.users.totalDecksAcrossUsers ?? 0).toLocaleString()} decks
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-emerald-500/30 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active 24h</p>
+                    <p className="text-3xl font-black text-emerald-400">
+                      {(cloudMetrics?.users.active24h ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Signed in past 24 hours</p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-sky-500/30 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active 7d</p>
+                    <p className="text-3xl font-black text-sky-400">
+                      {(cloudMetrics?.users.active7d ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">Signed in past 7 days</p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-amber-500/30 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Active 30d</p>
+                    <p className="text-3xl font-black text-amber-300">
+                      {(cloudMetrics?.users.active30d ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {(cloudMetrics?.users.totalCardsAcrossUsers ?? 0).toLocaleString()} total cards owned
+                    </p>
+                  </div>
+                </div>
+
+                {/* Search & Directory Table */}
+                <div className="p-6 rounded-3xl bg-[#131627] border border-[#c8b07b]/20 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-200 flex items-center gap-2">
+                        <span>👥</span> Cloud Users Directory
+                      </h2>
+                      <p className="text-[11px] text-slate-500">
+                        {cloudMetrics?.fetchedAt
+                          ? `Last refreshed ${formatRelativeTime(cloudMetrics.fetchedAt)}`
+                          : 'Waiting for directory fetch'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="search"
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Search name, email, or UID…"
+                        aria-label="Search cloud users"
+                        className="w-full sm:w-64 px-3.5 py-2 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#dfc792]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void loadCloudMetrics()}
+                        disabled={isLoadingCloud}
+                        className="px-3 py-2 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 text-xs font-bold text-slate-200 hover:text-[#dfc792] disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {isLoadingCloud ? 'Syncing…' : 'Sync'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {filteredUsers.length === 0 ? (
+                    <p className="text-xs text-slate-500 italic py-8 text-center">
+                      {isLoadingCloud
+                        ? 'Loading cloud users…'
+                        : userSearch.trim()
+                          ? 'No users match your search.'
+                          : 'No cloud user summaries recorded yet.'}
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-[#c8b07b]/20 text-[10px] uppercase tracking-wider text-slate-400">
+                            <th className="py-2.5 pr-3">User</th>
+                            <th className="py-2.5 px-3">UID</th>
+                            <th className="py-2.5 px-3 text-right">Binders</th>
+                            <th className="py-2.5 px-3 text-right">Unique</th>
+                            <th className="py-2.5 px-3 text-right">Total</th>
+                            <th className="py-2.5 px-3 text-right">Decks</th>
+                            <th className="py-2.5 px-3">Last Active</th>
+                            <th className="py-2.5 pl-3 text-right">Inspect</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/70">
+                          {filteredUsers.map((u) => (
+                            <tr key={u.uid} className="hover:bg-[#1b2038]/60 transition-colors">
+                              <td className="py-3 pr-3">
+                                <div className="flex items-center gap-2.5 min-w-[160px]">
+                                  {u.photoURL ? (
+                                    <img
+                                      src={u.photoURL}
+                                      alt=""
+                                      className="w-7 h-7 rounded-full border border-[#c8b07b]/40 object-cover shrink-0"
+                                    />
+                                  ) : (
+                                    <span className="w-7 h-7 rounded-full bg-[#1b2038] border border-[#c8b07b]/30 text-[11px] font-bold text-[#dfc792] flex items-center justify-center shrink-0">
+                                      {(u.displayName || u.email || u.uid).charAt(0).toUpperCase()}
+                                    </span>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="font-bold text-slate-100 truncate">
+                                      {u.displayName || 'Unnamed Illumineer'}
+                                    </p>
+                                    <p className="text-[11px] text-slate-400 truncate">
+                                      {u.email || '—'}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 font-mono text-[11px] text-slate-300">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCopyUid(u.uid)}
+                                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#1b2038] border border-[#c8b07b]/25 hover:border-[#dfc792] text-[11px] transition-colors"
+                                  title="Copy UID"
+                                >
+                                  <span>{u.uid.length > 14 ? `${u.uid.slice(0, 12)}…` : u.uid}</span>
+                                  <span className="text-[10px] text-[#dfc792]">
+                                    {copiedUid === u.uid ? 'Copied!' : 'Copy'}
+                                  </span>
+                                </button>
+                              </td>
+                              <td className="py-3 px-3 text-right font-mono text-slate-300">
+                                {u.binderCount ?? '—'}
+                              </td>
+                              <td className="py-3 px-3 text-right font-mono text-emerald-300">
+                                {u.uniqueCardsOwned !== undefined
+                                  ? u.uniqueCardsOwned.toLocaleString()
+                                  : '—'}
+                              </td>
+                              <td className="py-3 px-3 text-right font-mono text-[#dfc792]">
+                                {u.totalCardsOwned !== undefined
+                                  ? u.totalCardsOwned.toLocaleString()
+                                  : '—'}
+                              </td>
+                              <td className="py-3 px-3 text-right font-mono text-sky-300">
+                                {u.deckCount ?? '—'}
+                              </td>
+                              <td className="py-3 px-3 text-slate-400 whitespace-nowrap">
+                                {formatRelativeTime(u.lastLoginAt)}
+                              </td>
+                              <td className="py-3 pl-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRefreshUserStats(u.uid)}
+                                  disabled={refreshingUid === u.uid}
+                                  className="px-2.5 py-1 rounded-lg bg-[#1b2038] border border-slate-700 hover:border-[#c8b07b] text-[11px] font-semibold text-slate-300 hover:text-[#dfc792] disabled:opacity-50"
+                                >
+                                  {refreshingUid === u.uid ? '…' : 'Refresh'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {activeTab === 'overview' && (
               <div className="space-y-6">
+                {/* Cloud Summary Cards */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('users')}
+                    className="text-left p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/30 hover:border-[#dfc792] shadow-lg space-y-1 transition-colors"
+                  >
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cloud Users</p>
+                    <p className="text-3xl font-black text-[#dfc792]">
+                      {(cloudMetrics?.users.total ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-emerald-400">
+                      {cloudMetrics?.users.active24h ?? 0} active 24h · {cloudMetrics?.users.active7d ?? 0} active 7d
+                    </p>
+                  </button>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/25 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cloud Cards Owned</p>
+                    <p className="text-3xl font-black text-emerald-400">
+                      {(cloudMetrics?.users.totalCardsAcrossUsers ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {(cloudMetrics?.users.totalUniqueCardsAcrossUsers ?? 0).toLocaleString()} unique across users
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/25 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Cloud Decks</p>
+                    <p className="text-3xl font-black text-sky-400">
+                      {(cloudMetrics?.users.totalDecksAcrossUsers ?? 0).toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {(cloudMetrics?.users.totalBindersAcrossUsers ?? 0).toLocaleString()} binders synced
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/25 shadow-lg space-y-1">
+                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Catalogue Size</p>
+                    <p className="text-3xl font-black text-amber-300">
+                      {catalogOverview.totalCards.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {catalogOverview.totalSets} sets · {catalogOverview.inkablePercent}% inkable
+                    </p>
+                  </div>
+                </div>
+
                 {/* Metric Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="p-5 rounded-3xl bg-[#131627] border border-[#c8b07b]/25 shadow-lg space-y-1">

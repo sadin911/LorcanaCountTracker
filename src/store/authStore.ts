@@ -4,6 +4,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth, isFirebaseConfigured, logOut, signInWithGoogle } from '../utils/firebase';
 import { useCollectionStore } from './collectionStore';
 import { useDeckStore } from './deckStore';
+import { computeLocalUserSummaryStats, syncUserProfileSummary } from '../services/userService';
 
 interface AuthState {
   user: User | null;
@@ -58,8 +59,15 @@ export function initAuth() {
     useAuthStore.setState({ user, loading: false, error: null });
 
     if (user) {
-      void useCollectionStore.getState().loadUserFromCloud(user.uid);
-      void useDeckStore.getState().loadUserDecksFromCloud(user.uid);
+      void Promise.allSettled([
+        useCollectionStore.getState().loadUserFromCloud(user.uid),
+        useDeckStore.getState().loadUserDecksFromCloud(user.uid),
+      ]).then(() => {
+        const profiles = useCollectionStore.getState().profiles;
+        const decks = useDeckStore.getState().decks;
+        const stats = computeLocalUserSummaryStats(profiles, Object.values(decks));
+        void syncUserProfileSummary(user, stats);
+      });
     } else if (previous) {
       // Only reset on an actual sign-out, not on the initial "no user" callback,
       // which would otherwise discard guest state loaded a moment earlier.
