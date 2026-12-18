@@ -69,6 +69,15 @@ service cloud.firestore {
                     && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    // Public read-only shared collections
+    match /shared_collections/{shareId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isSignedIn()
+                            && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
     // Nothing else is reachable.
     match /{document=**} {
       allow read, write: if false;
