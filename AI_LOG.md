@@ -275,3 +275,4 @@
 [2026-12-19 11:05] Major | Antigravity | Release | v0.11.1 - shared-core & APP_CONFIG adapter sync release
 
 [2026-12-19 11:45] Major | Antigravity | Feat | Dual-box Thai Disney lore & 2,106 authentic card flavor quotes
+[2026-12-19 12:28] Major | Antigravity | Release | v1.0.0 - 13/13 production parity & Disney card lore dual-box
