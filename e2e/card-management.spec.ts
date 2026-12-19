@@ -128,4 +128,67 @@ test.describe('Card Management & Modal Counter Actions', () => {
     await expect(textarea).toHaveValue(/Set1/i);
     await expect(textarea).toHaveValue(/25,3/);
   });
+
+  test('fleet app switcher menu lists all 4 TCGCount apps', async ({ page }) => {
+    const switcherBtn = page.locator('[data-testid="fleet-app-switcher"]');
+    await expect(switcherBtn).toBeVisible();
+    await switcherBtn.click();
+
+    const menu = page.locator('[data-testid="fleet-app-switcher-menu"]');
+    await expect(menu).toBeVisible();
+    await expect(menu).toContainText('Marvel Hero Rush');
+    await expect(menu).toContainText('Disney Lorcana');
+    await expect(menu).toContainText('Pokémon TCG');
+    await expect(menu).toContainText('Battle of Talingchan');
+
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toBeVisible();
+  });
+
+  test('opening a legendary card exposes card-foil-3d and related-cards-strip test ids', async ({ page }) => {
+    const searchInput = page.locator('input[placeholder*="Search" i]').first();
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('1-42');
+    await page.waitForTimeout(300);
+
+    const cardImg = page.locator('main img[alt*="Elsa" i]').first();
+    await expect(cardImg).toBeVisible();
+    await cardImg.click();
+
+    const detail = page.locator('[data-testid="card-detail"]');
+    await expect(detail).toBeVisible();
+    await expect(detail.locator('[data-testid="card-foil-3d"]')).toBeVisible();
+    await expect(detail.locator('[data-testid="related-cards-strip"]')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(detail).not.toBeVisible();
+  });
+
+  test('camera scanner modal matches manual code 1-42 and adds it to the active binder', async ({ page }) => {
+    const uniqueOwned = page.locator('[data-testid="stats-unique-owned"]');
+    const beforeCount = Number((await uniqueOwned.innerText()).replace(/,/g, '').trim()) || 0;
+
+    const openBtn = page.locator('[data-testid="open-camera-scanner-btn"]');
+    await expect(openBtn).toBeVisible();
+    await openBtn.click();
+
+    const modal = page.locator('[data-testid="camera-scanner-modal"]');
+    await expect(modal).toBeVisible();
+
+    const manualInput = modal.locator('[data-testid="camera-manual-code-input"]');
+    await expect(manualInput).toBeVisible();
+    await manualInput.fill('1-42');
+
+    await expect(modal).toContainText('Elsa');
+    await expect(modal).toContainText('1-42');
+
+    await modal.locator('[data-testid="camera-scanner-submit-btn"]').click();
+    await expect(modal.locator('[data-testid="camera-scanner-feedback"]')).toContainText('Elsa');
+
+    await page.keyboard.press('Escape');
+    await expect(modal).not.toBeVisible();
+
+    const afterCount = Number((await uniqueOwned.innerText()).replace(/,/g, '').trim()) || 0;
+    expect(afterCount).toBeGreaterThanOrEqual(beforeCount + 1);
+  });
 });

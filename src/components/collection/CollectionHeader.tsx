@@ -7,6 +7,7 @@ import { isFirebaseConfigured } from '../../utils/firebase';
 import { APP_VERSION } from '../../constants/version';
 import { OTAUpdateButton } from '../common/OTAUpdateButton';
 import { CurrencySelector } from '../common/CurrencySelector';
+import { FleetAppSwitcher } from '../common/FleetAppSwitcher';
 
 const ProfileManagerModal = lazy(() =>
   import('./ProfileManagerModal').then((m) => ({ default: m.ProfileManagerModal }))
@@ -25,6 +26,9 @@ const ShareCollectionModal = lazy(() =>
 );
 const SetProgressModal = lazy(() =>
   import('./SetProgressModal').then((m) => ({ default: m.SetProgressModal }))
+);
+const CardCameraScannerModal = lazy(() =>
+  import('./CardCameraScannerModal').then((m) => ({ default: m.CardCameraScannerModal }))
 );
 
 function getSyncBadge(status: string, hasUser: boolean) {
@@ -61,6 +65,7 @@ export function CollectionHeader({
   const [showInstallModal, setShowInstallModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showSetProgress, setShowSetProgress] = useState(false);
+  const [showCameraScanner, setShowCameraScanner] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const { isInstalled, isIOS, canPromptDirectly, promptInstall } = usePWAInstall();
@@ -669,24 +674,54 @@ export function CollectionHeader({
             )}
           </div>
 
-          {/* Collection Progress Glow (clickable -> SetProgressModal) */}
-          <button
-            type="button"
-            data-testid="collection-progress-btn"
-            onClick={() => setShowSetProgress(true)}
-            title="View per-set completion progress"
-            className="flex items-center gap-2.5 shrink-0 px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-[#1b2038]/80 active:scale-[0.98] transition-all cursor-pointer"
-          >
-            <div className="w-28 sm:w-36 h-2.5 bg-[#131627] rounded-full overflow-hidden border border-[#c8b07b]/30 p-0.5">
-              <div
-                className="h-full bg-gradient-to-r from-[#b39552] via-[#c8b07b] to-[#dfc792] rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(200,176,123,0.5)]"
-                style={{ width: `${Math.min(100, Math.max(0, stats.overallPercentage))}%` }}
-              />
+          {/* Collection Progress Glow + Camera Scanner + Ecosystem Switcher */}
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="collection-progress-btn"
+              onClick={() => setShowSetProgress(true)}
+              title="View per-set completion progress"
+              className="flex items-center gap-2.5 shrink-0 px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-[#1b2038]/80 active:scale-[0.98] transition-all cursor-pointer"
+            >
+              <div className="w-28 sm:w-36 h-2.5 bg-[#131627] rounded-full overflow-hidden border border-[#c8b07b]/30 p-0.5">
+                <div
+                  className="h-full bg-gradient-to-r from-[#b39552] via-[#c8b07b] to-[#dfc792] rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(200,176,123,0.5)]"
+                  style={{ width: `${Math.min(100, Math.max(0, stats.overallPercentage))}%` }}
+                />
+              </div>
+              <span className="text-[11px] font-bold text-[#dfc792] whitespace-nowrap">
+                {stats.overallPercentage}% <span className="text-slate-400 font-normal">complete ▾</span>
+              </span>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="open-camera-scanner-btn"
+                aria-label="Open camera card scanner"
+                title="Scan card code with camera or photo OCR"
+                onClick={() => setShowCameraScanner(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/35 hover:border-[#dfc792] active:scale-95 text-[11px] font-bold text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm shrink-0 whitespace-nowrap"
+              >
+                <svg
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span className="hidden lg:inline">Scan</span>
+              </button>
+
+              <FleetAppSwitcher />
             </div>
-            <span className="text-[11px] font-bold text-[#dfc792] whitespace-nowrap">
-              {stats.overallPercentage}% <span className="text-slate-400 font-normal">complete ▾</span>
-            </span>
-          </button>
+          </div>
         </div>
       </div>
 
@@ -739,6 +774,9 @@ export function CollectionHeader({
             binderName={activeProfile?.name ?? 'My Main Binder'}
             onSelectSet={(setCode) => setFilters({ selectedSet: setCode })}
           />
+        )}
+        {showCameraScanner && (
+          <CardCameraScannerModal onClose={() => setShowCameraScanner(false)} />
         )}
       </Suspense>
     </header>
