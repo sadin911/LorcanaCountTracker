@@ -271,3 +271,5 @@
 [2026-12-19 03:54] Major | Antigravity | Feat | Phase 2: Admin cloud analytics, users directory & delta profile sync
 [2026-12-19 03:58] Major | Antigravity | Feat | Phase 3: ShareCollection, SetProgress, HandSimulator + E2E & gate pass
 [2026-12-19 10:26] Major | Antigravity | Release | v0.11.0 - Custom R2 CDN, Cloud Users Admin, Share, Set % & Hand Sim
+[2026-12-19 10:49] Major | Antigravity | Refactor | Extract shared-core adapter (appConfig.ts) & sync 8 canonical core files
+[2026-12-19 11:05] Major | Antigravity | Release | v0.11.1 - shared-core & APP_CONFIG adapter sync release
