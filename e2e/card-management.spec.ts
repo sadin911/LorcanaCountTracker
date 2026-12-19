@@ -16,6 +16,16 @@ test.describe('Card Management & Modal Counter Actions', () => {
     const modal = page.locator('.fixed.inset-0').filter({ hasText: /Copies Owned|Finish|Normal|Foil/i }).first();
     await expect(modal).toBeVisible();
 
+    // Verify dual lore & flavor quote boxes are visible and non-empty
+    const loreBox = modal.locator('[data-testid="card-detail-lore"]');
+    await expect(loreBox).toBeVisible();
+    await expect(loreBox).toContainText('ที่มาเรื่องราว Disney');
+    expect((await loreBox.innerText()).trim().length).toBeGreaterThan(20);
+
+    const flavorBox = modal.locator('[data-testid="card-detail-flavor-text"]');
+    await expect(flavorBox).toBeVisible();
+    expect((await flavorBox.innerText()).trim().length).toBeGreaterThan(5);
+
     // Check finish steppers exist
     const incrementBtn = modal.locator('button:has-text("+")').first();
     if (await incrementBtn.isVisible()) {
