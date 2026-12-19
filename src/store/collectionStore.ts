@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { collection, doc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc } from 'firebase/firestore';
 import { auth, db } from '../utils/firebase';
 import type { FinishKey } from '../types/card';
 import type {
@@ -216,6 +216,105 @@ export function selectActiveCollection(
   return state.profiles[state.activeProfileId] ?? Object.values(state.profiles)[0];
 }
 
+const ACTIVE_BINDER_PREF_KEY_PREFIX = 'lorcana_active_binder_';
+const lastSyncedActivePrefByUid = new Map<string, string>();
+
+interface ActiveBinderPreference {
+  activeBinderId: string | null;
+  activeFamilyId: string | null;
+  updatedAt: number;
+}
+
+function readLocalActiveBinderPref(uid: string | null): ActiveBinderPreference | null {
+  try {
+    const raw = localStorage.getItem(`${ACTIVE_BINDER_PREF_KEY_PREFIX}${uid || 'guest'}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      activeBinderId: typeof parsed.activeBinderId === 'string' ? parsed.activeBinderId : null,
+      activeFamilyId: typeof parsed.activeFamilyId === 'string' ? parsed.activeFamilyId : null,
+      updatedAt:
+        typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt)
+          ? parsed.updatedAt
+          : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalActiveBinderPref(uid: string | null, pref: ActiveBinderPreference): void {
+  try {
+    localStorage.setItem(`${ACTIVE_BINDER_PREF_KEY_PREFIX}${uid || 'guest'}`, JSON.stringify(pref));
+  } catch {}
+}
+
+function syncActiveBinderPrefToCloud(
+  uid: string | null,
+  cloudLoadedUid: string | null,
+  pref: ActiveBinderPreference
+): void {
+  if (!db || !uid || cloudLoadedUid !== uid) return;
+  const sig = `${pref.activeBinderId ?? ''}|${pref.activeFamilyId ?? ''}`;
+  if (lastSyncedActivePrefByUid.get(uid) === sig) return;
+  lastSyncedActivePrefByUid.set(uid, sig);
+  try {
+    void setDoc(
+      doc(db, 'users', uid),
+      {
+        lastActiveBinderId: pref.activeBinderId,
+        lastActiveFamilyId: pref.activeFamilyId,
+        lastActiveBinderUpdatedAt: pref.updatedAt,
+      },
+      { merge: true }
+    ).catch((err) => {
+      lastSyncedActivePrefByUid.delete(uid);
+      console.warn('[collection] could not sync active binder preference:', err);
+    });
+  } catch {
+    lastSyncedActivePrefByUid.delete(uid);
+  }
+}
+
+async function fetchActiveBinderPrefFromCloud(uid: string): Promise<ActiveBinderPreference | null> {
+  if (!db || !uid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap || typeof snap.exists !== 'function' || !snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown> | undefined;
+    if (!data) return null;
+    const activeBinderId =
+      typeof data.lastActiveBinderId === 'string' ? data.lastActiveBinderId : null;
+    const activeFamilyId =
+      typeof data.lastActiveFamilyId === 'string' ? data.lastActiveFamilyId : null;
+    if (!activeBinderId && !activeFamilyId) return null;
+    const updatedAt =
+      typeof data.lastActiveBinderUpdatedAt === 'number' &&
+      Number.isFinite(data.lastActiveBinderUpdatedAt)
+        ? data.lastActiveBinderUpdatedAt
+        : 0;
+    return { activeBinderId, activeFamilyId, updatedAt };
+  } catch {
+    return null;
+  }
+}
+
+function persistActiveBinderSelection(
+  uid: string | null,
+  cloudLoadedUid: string | null,
+  activeBinderId: string | null,
+  activeFamilyId: string | null
+): void {
+  const pref: ActiveBinderPreference = {
+    activeBinderId,
+    activeFamilyId,
+    updatedAt: Date.now(),
+  };
+  writeLocalActiveBinderPref(uid, pref);
+  syncActiveBinderPrefToCloud(uid, cloudLoadedUid, pref);
+}
+
 // One debounce timer PER BINDER. A single shared timer (as in the Pokemon app)
 // drops the earlier binder's cloud write when you edit two binders in quick
 // succession.
@@ -415,22 +514,26 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     }));
     triggerSave(get, id);
     persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+    persistActiveBinderSelection(auth?.currentUser?.uid ?? null, get().cloudLoadedUid, id, null);
     return id;
   },
 
   switchProfile: (profileId) => {
-    const { profiles, families, cloudLoadedUid } = get();
+    const { profiles, families, activeProfileId, cloudLoadedUid } = get();
+    const uid = auth?.currentUser?.uid ?? null;
     if (profiles[profileId]) {
       detachFamilyListener();
       set({ activeProfileId: profileId, activeFamilyId: null });
       triggerSave(get, profileId);
-      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      persistFamiliesCache(get, uid);
+      persistActiveBinderSelection(uid, cloudLoadedUid, profileId, null);
       return;
     }
     if (families[profileId]) {
       set({ activeFamilyId: profileId });
       attachFamilyListener(profileId, cloudLoadedUid);
-      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      persistFamiliesCache(get, uid);
+      persistActiveBinderSelection(uid, cloudLoadedUid, activeProfileId, profileId);
     }
   },
 
@@ -459,6 +562,12 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     set({ profiles: remaining, activeProfileId: nextActive });
     lastSyncedBinderHashes.delete(profileId);
     triggerSave(get, nextActive);
+    persistActiveBinderSelection(
+      auth?.currentUser?.uid ?? null,
+      state.cloudLoadedUid,
+      nextActive,
+      state.activeFamilyId
+    );
 
     const user = auth?.currentUser;
     if (user && db) {
@@ -471,17 +580,20 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   },
 
   setActiveFamily: (familyId) => {
-    const { families, cloudLoadedUid } = get();
+    const { families, activeProfileId, cloudLoadedUid } = get();
+    const uid = auth?.currentUser?.uid ?? null;
     if (familyId === null) {
       detachFamilyListener();
       set({ activeFamilyId: null });
-      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      persistFamiliesCache(get, uid);
+      persistActiveBinderSelection(uid, cloudLoadedUid, activeProfileId, null);
       return;
     }
     if (families[familyId]) {
       set({ activeFamilyId: familyId });
       attachFamilyListener(familyId, cloudLoadedUid);
-      persistFamiliesCache(get, auth?.currentUser?.uid ?? null);
+      persistFamiliesCache(get, uid);
+      persistActiveBinderSelection(uid, cloudLoadedUid, activeProfileId, familyId);
     }
   },
 
@@ -509,6 +621,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       }));
       attachFamilyListener(created.id, state.cloudLoadedUid);
       persistFamiliesCache(get, user.uid);
+      persistActiveBinderSelection(user.uid, state.cloudLoadedUid, get().activeProfileId, created.id);
       return created;
     }
 
@@ -539,6 +652,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       activeFamilyId: localFamily.id,
     }));
     persistFamiliesCache(get, null);
+    persistActiveBinderSelection(null, null, get().activeProfileId, localFamily.id);
     return localFamily;
   },
 
@@ -563,6 +677,7 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     }));
     attachFamilyListener(joined.id, state.cloudLoadedUid);
     persistFamiliesCache(get, user.uid);
+    persistActiveBinderSelection(user.uid, state.cloudLoadedUid, get().activeProfileId, joined.id);
     return joined;
   },
 
@@ -586,15 +701,22 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
     }
     pendingFamilyCardIds.delete(familyId);
 
+    const nextActiveFamilyId = state.activeFamilyId === familyId ? null : state.activeFamilyId;
     set((s) => {
       const nextFamilies = { ...s.families };
       delete nextFamilies[familyId];
       return {
         families: nextFamilies,
-        activeFamilyId: s.activeFamilyId === familyId ? null : s.activeFamilyId,
+        activeFamilyId: nextActiveFamilyId,
       };
     });
     persistFamiliesCache(get, user?.uid ?? null);
+    persistActiveBinderSelection(
+      user?.uid ?? null,
+      state.cloudLoadedUid,
+      get().activeProfileId,
+      nextActiveFamilyId
+    );
   },
 
   rotateFamilyInvite: async (familyId) => {
@@ -822,6 +944,11 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
       }
     } catch {}
 
+    const localPref = readLocalActiveBinderPref(uid);
+    let cloudPref: ActiveBinderPreference | null = null;
+    let useCloudPref = false;
+    let chosenPref: ActiveBinderPreference | null = localPref;
+
     const syncFamiliesFromCloud = async () => {
       try {
         const familyList = await fetchUserFamiliesFromCloud(uid);
@@ -829,9 +956,18 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
         for (const fam of familyList) {
           familiesMap[fam.id] = fam;
         }
-        const currentActiveFam = get().activeFamilyId ?? cachedActiveFamilyId;
-        const resolvedActiveFam =
-          currentActiveFam && familiesMap[currentActiveFam] ? currentActiveFam : null;
+
+        let resolvedActiveFam: string | null = null;
+        if (chosenPref) {
+          resolvedActiveFam =
+            chosenPref.activeFamilyId && familiesMap[chosenPref.activeFamilyId]
+              ? chosenPref.activeFamilyId
+              : null;
+        } else {
+          const currentActiveFam = get().activeFamilyId ?? cachedActiveFamilyId;
+          resolvedActiveFam =
+            currentActiveFam && familiesMap[currentActiveFam] ? currentActiveFam : null;
+        }
 
         set({
           families: familiesMap,
@@ -843,13 +979,35 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
         } else {
           detachFamilyListener();
         }
+
+        const finalPref: ActiveBinderPreference = {
+          activeBinderId: get().activeProfileId,
+          activeFamilyId: resolvedActiveFam,
+          updatedAt: chosenPref?.updatedAt || Date.now(),
+        };
+        writeLocalActiveBinderPref(uid, finalPref);
+        if (useCloudPref && cloudPref) {
+          lastSyncedActivePrefByUid.set(
+            uid,
+            `${finalPref.activeBinderId ?? ''}|${finalPref.activeFamilyId ?? ''}`
+          );
+        } else if (localPref && (!cloudPref || localPref.updatedAt > cloudPref.updatedAt)) {
+          syncActiveBinderPrefToCloud(uid, uid, finalPref);
+        }
       } catch (famErr) {
         console.warn('Family vaults load skipped or failed:', famErr);
       }
     };
 
     try {
-      const snap = await getDocs(collection(db, 'users', uid, 'binders'));
+      const [snap, fetchedPref] = await Promise.all([
+        getDocs(collection(db, 'users', uid, 'binders')),
+        fetchActiveBinderPrefFromCloud(uid),
+      ]);
+      cloudPref = fetchedPref;
+      useCloudPref =
+        cloudPref !== null && (!localPref || cloudPref.updatedAt > localPref.updatedAt);
+      chosenPref = useCloudPref ? cloudPref : localPref;
 
       if (!snap.empty) {
         const cloudProfiles: Record<string, CollectionProfile> = {};
@@ -864,10 +1022,13 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
         });
 
         if (Object.keys(cloudProfiles).length > 0) {
-          // Keep the binder the user was last looking at, rather than whichever
-          // document Firestore happened to return first.
+          // Keep the binder the user was last looking at (cross-device LWW),
+          // rather than whichever document Firestore happened to return first.
+          const preferredBinderId = chosenPref?.activeBinderId ?? cachedActiveId;
           const activeProfileId =
-            cachedActiveId && cloudProfiles[cachedActiveId] ? cachedActiveId : Object.keys(cloudProfiles)[0];
+            preferredBinderId && cloudProfiles[preferredBinderId]
+              ? preferredBinderId
+              : Object.keys(cloudProfiles)[0];
 
           set({
             profiles: cloudProfiles,
