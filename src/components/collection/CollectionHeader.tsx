@@ -20,6 +20,12 @@ const CollectionTextImportModal = lazy(() =>
 const PWAInstallModal = lazy(() =>
   import('../common/PWAInstallModal').then((m) => ({ default: m.PWAInstallModal }))
 );
+const ShareCollectionModal = lazy(() =>
+  import('./ShareCollectionModal').then((m) => ({ default: m.ShareCollectionModal }))
+);
+const SetProgressModal = lazy(() =>
+  import('./SetProgressModal').then((m) => ({ default: m.SetProgressModal }))
+);
 
 function getSyncBadge(status: string, hasUser: boolean) {
   const currentStatus = hasUser ? status : 'idle';
@@ -53,6 +59,8 @@ export function CollectionHeader({
   const [showTextImport, setShowTextImport] = useState(false);
   const [importInitialTab, setImportInitialTab] = useState<'voice' | 'text' | undefined>(undefined);
   const [showInstallModal, setShowInstallModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showSetProgress, setShowSetProgress] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const { isInstalled, isIOS, canPromptDirectly, promptInstall } = usePWAInstall();
@@ -78,6 +86,8 @@ export function CollectionHeader({
   const syncStatus = useCollectionStore((s) => s.syncStatus);
   const activeFamilyId = useCollectionStore((s) => s.activeFamilyId);
   const activeProfile = useCollectionStore(selectActiveCollection);
+  const filters = useCollectionStore((s) => s.filters);
+  const setFilters = useCollectionStore((s) => s.setFilters);
   const isFamilyActive = Boolean(activeFamilyId);
 
   const badge = getSyncBadge(syncStatus, !!user);
@@ -295,6 +305,16 @@ export function CollectionHeader({
             <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
+                data-testid="mobile-share-button"
+                onClick={() => setShowShareModal(true)}
+                title="Share collection (read-only link)"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 py-1 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
+              >
+                <span>🔗</span>
+              </button>
+
+              <button
+                type="button"
                 data-testid="import-button"
                 onClick={() => {
                   setShowTextImport(true);
@@ -442,6 +462,19 @@ export function CollectionHeader({
             >
               <span className="text-sm">📥</span>
               <span className="font-bold">Import</span>
+            </button>
+
+            {/* Share Collection */}
+            <button
+              type="button"
+              data-testid="btn-share-collection"
+              aria-label="Share collection"
+              onClick={() => setShowShareModal(true)}
+              title="Share read-only collection link"
+              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
+            >
+              <span className="text-sm">🔗</span>
+              <span className="hidden xl:inline font-bold">Share</span>
             </button>
 
             {/* Backup / Export */}
@@ -636,8 +669,14 @@ export function CollectionHeader({
             )}
           </div>
 
-          {/* Collection Progress Glow */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Collection Progress Glow (clickable -> SetProgressModal) */}
+          <button
+            type="button"
+            data-testid="collection-progress-btn"
+            onClick={() => setShowSetProgress(true)}
+            title="View per-set completion progress"
+            className="flex items-center gap-2.5 shrink-0 px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-[#1b2038]/80 active:scale-[0.98] transition-all cursor-pointer"
+          >
             <div className="w-28 sm:w-36 h-2.5 bg-[#131627] rounded-full overflow-hidden border border-[#c8b07b]/30 p-0.5">
               <div
                 className="h-full bg-gradient-to-r from-[#b39552] via-[#c8b07b] to-[#dfc792] rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(200,176,123,0.5)]"
@@ -645,9 +684,9 @@ export function CollectionHeader({
               />
             </div>
             <span className="text-[11px] font-bold text-[#dfc792] whitespace-nowrap">
-              {stats.overallPercentage}% <span className="text-slate-400 font-normal">complete</span>
+              {stats.overallPercentage}% <span className="text-slate-400 font-normal">complete ▾</span>
             </span>
-          </div>
+          </button>
         </div>
       </div>
 
@@ -686,6 +725,19 @@ export function CollectionHeader({
             }}
             canPromptDirectly={canPromptDirectly}
             isIOS={isIOS}
+          />
+        )}
+        {showShareModal && (
+          <ShareCollectionModal open={showShareModal} onClose={() => setShowShareModal(false)} />
+        )}
+        {showSetProgress && (
+          <SetProgressModal
+            open={showSetProgress}
+            onClose={() => setShowSetProgress(false)}
+            cards={activeProfile?.cards ?? {}}
+            activeSetCode={filters.selectedSet}
+            binderName={activeProfile?.name ?? 'My Main Binder'}
+            onSelectSet={(setCode) => setFilters({ selectedSet: setCode })}
           />
         )}
       </Suspense>

@@ -6,12 +6,17 @@
  *   card-images/<setCode>/<num>.webp     320w  grid thumbnails
  *   card-images-lg/<setCode>/<num>.webp  674w  detail modal / zoom
  *
- * Dev serves them from public/; production serves them from Cloudflare R2.
+ * Primary CDN is the custom Cloudflare R2 domain (`lore-cdn.tcgcount.com`) with
+ * an automatic zero-breakage fallback to the legacy `pub-*.r2.dev` endpoint
+ * before falling back to the local SVG placeholder.
  */
 
-export const DEFAULT_R2_CDN = 'https://pub-106d2a10ead74810a7ea0e381ff1f0e1.r2.dev';
+export const DEFAULT_R2_CDN = 'https://lore-cdn.tcgcount.com';
+export const LEGACY_R2_DEV_BASE = 'https://pub-106d2a10ead74810a7ea0e381ff1f0e1.r2.dev';
 
-const RAW_CDN_BASE = (import.meta.env.VITE_R2_CDN_BASE || DEFAULT_R2_CDN).replace(/\/+$/, '');
+const ENV_CDN_BASE = (import.meta.env.VITE_R2_CDN_BASE || DEFAULT_R2_CDN).replace(/\/+$/, '');
+const RAW_CDN_BASE =
+  ENV_CDN_BASE === LEGACY_R2_DEV_BASE ? DEFAULT_R2_CDN : ENV_CDN_BASE;
 
 const BASE_URL = import.meta.env.BASE_URL || '/';
 
@@ -33,9 +38,24 @@ export function resolveCardImageUrl(setCode?: string | null, collectorNumber?: s
   return RAW_CDN_BASE ? `${RAW_CDN_BASE}/${key}` : localUrl(key);
 }
 
+/** Resolves the legacy `pub-*.r2.dev` fallback URL for a card image. */
+export function resolveLegacyCardImageUrl(
+  setCode?: string | null,
+  collectorNumber?: string | null,
+  large = false
+): string {
+  if (!setCode || !collectorNumber) return DEFAULT_CARD_PLACEHOLDER;
+  return `${LEGACY_R2_DEV_BASE}/${cardImageKey(setCode, collectorNumber, large)}`;
+}
+
 /**
- * Fallback chain on <img> error: large -> thumbnail -> R2 CDN -> placeholder.
- * `large` is Lorcast's maximum resolution, so there is nothing above it.
+ * Fallback chain on <img> error:
+ * 1. If primary custom CDN (`lore-cdn.tcgcount.com`) failed, retry legacy `r2.dev` once
+ *    at the same resolution tier so HD images keep working during DNS/domain rollout.
+ * 2. If `card-images-lg/` failed, cascade to `card-images/` thumbnail (on legacy if
+ *    primary already failed, otherwise primary).
+ * 3. If still not on legacy `r2.dev` thumbnail, try legacy `r2.dev` thumbnail once.
+ * 4. Final fallback: `DEFAULT_CARD_PLACEHOLDER` (stops infinite loops).
  */
 export function handleCardImageError(
   e: React.SyntheticEvent<HTMLImageElement, Event>,
@@ -45,27 +65,54 @@ export function handleCardImageError(
   const target = e.currentTarget;
   if (!target) return;
   // Stop the loop once we're already showing the placeholder.
-  if (target.src.includes('card-placeholder.svg')) return;
+  if (target.src.includes('card-placeholder.svg')) {
+    target.dataset.finalError = 'true';
+    return;
+  }
 
-  // 1. If large failed, cascade to thumbnail
-  if (setCode && collectorNumber && target.src.includes('card-images-lg/')) {
-    const thumb = resolveCardImageUrl(setCode, collectorNumber, false);
-    if (target.src !== thumb) {
-      target.src = thumb;
-      return;
+  const currentSrc = target.src || '';
+  const isLarge = currentSrc.includes('card-images-lg/');
+
+  if (setCode && collectorNumber) {
+    const isOnLegacy = currentSrc.startsWith(LEGACY_R2_DEV_BASE);
+    const isOnPrimary =
+      currentSrc.startsWith(DEFAULT_R2_CDN) || (RAW_CDN_BASE && currentSrc.startsWith(RAW_CDN_BASE));
+
+    // 1. Primary custom CDN -> legacy r2.dev (same resolution tier) once
+    if (isOnPrimary && !isOnLegacy && target.dataset.triedLegacy !== 'true') {
+      target.dataset.triedLegacy = 'true';
+      const legacyUrl = resolveLegacyCardImageUrl(setCode, collectorNumber, isLarge);
+      if (currentSrc !== legacyUrl) {
+        target.src = legacyUrl;
+        return;
+      }
+    }
+
+    // 2. Large -> thumbnail (use legacy if we already fell back from primary)
+    if (isLarge) {
+      const thumbUrl =
+        target.dataset.triedLegacy === 'true' || isOnLegacy
+          ? resolveLegacyCardImageUrl(setCode, collectorNumber, false)
+          : resolveCardImageUrl(setCode, collectorNumber, false);
+      if (currentSrc !== thumbUrl) {
+        target.src = thumbUrl;
+        return;
+      }
+    }
+
+    // 3. Any other non-legacy source (e.g. local dev 404) -> legacy r2.dev thumbnail
+    if (!isOnLegacy && target.dataset.triedLegacy !== 'true') {
+      target.dataset.triedLegacy = 'true';
+      const legacyThumb = resolveLegacyCardImageUrl(setCode, collectorNumber, false);
+      if (currentSrc !== legacyThumb) {
+        target.src = legacyThumb;
+        return;
+      }
     }
   }
 
-  // 2. If thumbnail failed on local or custom domain, cascade to default R2 CDN
-  if (setCode && collectorNumber && !target.src.includes(DEFAULT_R2_CDN)) {
-    const r2Thumb = `${DEFAULT_R2_CDN}/card-images/${setCode}/${collectorNumber}.webp`;
-    if (target.src !== r2Thumb) {
-      target.src = r2Thumb;
-      return;
-    }
-  }
-
-  // 3. Final fallback: Card placeholder SVG
+  // 4. Final fallback: Card placeholder SVG
+  target.dataset.finalError = 'true';
   target.src = DEFAULT_CARD_PLACEHOLDER;
 }
 

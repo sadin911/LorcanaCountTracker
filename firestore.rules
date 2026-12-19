@@ -10,6 +10,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email in ['wingae911@gmail.com'];
     }
 
+    // Root user profile summary for Admin Users Directory (delta-guarded writes).
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
     // A binder is private to the signed-in user who owns it.
     match /users/{uid}/binders/{binderId} {
       allow read, write: if isSignedIn() && (request.auth.uid == uid || isAdmin());
@@ -62,6 +67,15 @@ service cloud.firestore {
       );
       allow delete: if isSignedIn()
                     && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // Public read-only shared collections
+    match /shared_collections/{shareId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+                    && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isSignedIn()
+                            && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
     // Nothing else is reachable.

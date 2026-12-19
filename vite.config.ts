@@ -56,6 +56,23 @@ export default defineConfig({
           /^\/\.well-known/,
           /^\/oauth\/(register|token)/,
         ],
+        runtimeCaching: [
+          {
+            // Cloudflare R2 Card Images & Set Boosters (custom CDN + legacy r2.dev fallback)
+            urlPattern: /^https:\/\/(?:lore-cdn\.tcgcount\.com|pub-106d2a10ead74810a7ea0e381ff1f0e1\.r2\.dev)\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'r2-card-images',
+              expiration: {
+                maxEntries: 4000,
+                maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+        ],
       },
     }),
   ],

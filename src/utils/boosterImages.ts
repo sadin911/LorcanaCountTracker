@@ -1,7 +1,9 @@
 import boosterMapData from '../data/setBoosterImages.json';
+import { DEFAULT_R2_CDN, LEGACY_R2_DEV_BASE } from './cardImage';
 
 const boosterMap: Record<string, string> = boosterMapData;
-const RAW_CDN_BASE = (import.meta.env.VITE_R2_CDN_BASE || '').replace(/\/+$/, '');
+const ENV_CDN_BASE = (import.meta.env.VITE_R2_CDN_BASE || DEFAULT_R2_CDN).replace(/\/+$/, '');
+const RAW_CDN_BASE = ENV_CDN_BASE === LEGACY_R2_DEV_BASE ? DEFAULT_R2_CDN : ENV_CDN_BASE;
 const BASE_URL = import.meta.env.BASE_URL || '/';
 
 function localUrl(path: string): string {
@@ -43,10 +45,17 @@ export function handleBoosterImageError(
 
   const filename = `${setCode.trim()}.webp`;
   const r2Url = RAW_CDN_BASE ? `${RAW_CDN_BASE}/set-boosters/${filename}` : null;
+  const legacyUrl = `${LEGACY_R2_DEV_BASE}/set-boosters/${filename}`;
   const local = localUrl(`set-boosters/${filename}`);
 
-  if (r2Url && target.src !== r2Url) {
+  if (r2Url && target.src.startsWith(r2Url) && target.dataset.triedLegacy !== 'true') {
+    target.dataset.triedLegacy = 'true';
+    target.src = legacyUrl;
+  } else if (r2Url && target.src !== r2Url && !target.src.startsWith(LEGACY_R2_DEV_BASE) && target.dataset.triedLegacy !== 'true') {
     target.src = r2Url;
+  } else if (target.src !== legacyUrl && target.dataset.triedLegacy !== 'true') {
+    target.dataset.triedLegacy = 'true';
+    target.src = legacyUrl;
   } else if (target.src !== local) {
     target.src = local;
   }

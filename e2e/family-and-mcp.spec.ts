@@ -13,6 +13,12 @@ test.describe('Family Mode & Remote MCP OAuth E2E', () => {
       }
     });
 
+    // Stub lore-cdn.tcgcount.com during E2E until the R2 custom domain DNS is attached
+    // (runtime falls back to pub-*.r2.dev automatically via handleCardImageError).
+    await page.route('https://lore-cdn.tcgcount.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' })
+    );
+
     await openApp(page);
 
     // 1. Add 1st card in Personal Binder via card detail modal

@@ -22,6 +22,29 @@ const McpOAuthConsentPage = lazy(() =>
     default: m.McpOAuthConsentPage,
   }))
 );
+const SharedCollectionViewer = lazy(() =>
+  import('./components/collection/SharedCollectionViewer').then((m) => ({
+    default: m.SharedCollectionViewer,
+  }))
+);
+
+function getShareRouteParams(): { shareId: string; shareData: string | null } | null {
+  if (typeof window === 'undefined') return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const shareData = searchParams.get('shareData');
+  const shareParam = searchParams.get('share');
+  const pathMatch = window.location.pathname.match(/^\/share\/([^/]+)\/?$/i);
+  if (shareData) {
+    return { shareId: '', shareData };
+  }
+  if (shareParam) {
+    return { shareId: decodeURIComponent(shareParam), shareData: null };
+  }
+  if (pathMatch?.[1]) {
+    return { shareId: decodeURIComponent(pathMatch[1]), shareData: null };
+  }
+  return null;
+}
 
 function isOAuthAuthorizeRoute(): boolean {
   if (typeof window === 'undefined') return false;
@@ -78,6 +101,9 @@ function updateURLForMode(mode: AppMode) {
 function App() {
   const [appMode, setAppMode] = useState<AppMode>(() => getModeFromURL());
   const [isOAuthRoute, setIsOAuthRoute] = useState<boolean>(() => isOAuthAuthorizeRoute());
+  const [shareRoute, setShareRoute] = useState<{ shareId: string; shareData: string | null } | null>(
+    () => getShareRouteParams()
+  );
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(() => getModeFromURL() === 'admin');
   const [familyModalOpen, setFamilyModalOpen] = useState(() => Boolean(getJoinFamilyParam()));
   const [mcpGuideOpen, setMcpGuideOpen] = useState(false);
@@ -110,6 +136,7 @@ function App() {
   useEffect(() => {
     const handlePopState = () => {
       setIsOAuthRoute(isOAuthAuthorizeRoute());
+      setShareRoute(getShareRouteParams());
       const current = getModeFromURL();
       setAppMode(current);
       if (current === 'admin') setIsAdminUnlocked(true);
@@ -137,6 +164,28 @@ function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  if (shareRoute) {
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#0d0f1a] flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-amber-500/30 border-t-amber-400 rounded-full animate-spin" />
+          </div>
+        }
+      >
+        <SharedCollectionViewer
+          shareId={shareRoute.shareId}
+          inlineData={shareRoute.shareData}
+          onNavigateHome={() => {
+            setShareRoute(null);
+            setAppMode('collection');
+            window.history.pushState({ mode: 'collection' }, '', '/');
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   if (isOAuthRoute) {
     return (

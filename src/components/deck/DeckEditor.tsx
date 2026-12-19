@@ -8,6 +8,7 @@ import { resolveCardImageUrl, handleCardImageError } from '../../utils/cardImage
 import { MissingCardsModal } from './MissingCardsModal';
 import { CardCollectionModal } from '../collection/CardCollectionModal';
 import { DeckCoverPickerModal } from './DeckCoverPickerModal';
+import { HandSimulatorModal } from './HandSimulatorModal';
 import { createCardMatcher } from '../../utils/searchHelpers';
 import { ALL_CARDS, SETS_NEWEST_FIRST } from '../../data/catalogue';
 import { cardDisplayName, INKS, RARITIES, rarityLabel } from '../../types/card';
@@ -76,6 +77,7 @@ export function DeckEditor({ deck }: Props) {
   const [isEditingName, setIsEditingName] = useState(false);
   const [showMissingModal, setShowMissingModal] = useState(false);
   const [showCoverModal, setShowCoverModal] = useState(false);
+  const [showHandSimModal, setShowHandSimModal] = useState(false);
   const [previewCard, setPreviewCard] = useState<LorcanaCard | null>(null);
   const [mobileTab, setMobileTab] = useState<'deck' | 'catalog'>('deck');
   const [showStatsDrawer, setShowStatsDrawer] = useState(false);
@@ -380,6 +382,18 @@ export function DeckEditor({ deck }: Props) {
                 <span className="block text-[10px] text-slate-400 font-semibold">Missing Cards</span>
                 <span>{missingReport.totalCardsMissing === 0 ? 'Complete 100%' : `${missingReport.totalCardsMissing} missing`}</span>
               </div>
+            </button>
+
+            {/* Hand Simulator Button */}
+            <button
+              type="button"
+              data-testid="open-hand-sim-btn"
+              onClick={() => setShowHandSimModal(true)}
+              className="px-3 py-2.5 rounded-2xl bg-[#1b2038] hover:bg-[#252c4d] text-[#dfc792] font-bold text-xs border border-[#c8b07b]/35 hover:border-[#dfc792] transition-all flex items-center gap-1.5"
+              title="Simulate 7-card opening hand & alter probability"
+            >
+              <span>🎲</span>
+              <span className="hidden sm:inline">Hand Sim</span>
             </button>
 
             {/* Toggle Detailed Stats Drawer */}
@@ -1103,6 +1117,14 @@ export function DeckEditor({ deck }: Props) {
           onClose={() => setPreviewCard(null)}
         />
       )}
+
+      {/* 7-Card Opening Hand Simulator */}
+      <HandSimulatorModal
+        open={showHandSimModal}
+        onClose={() => setShowHandSimModal(false)}
+        deck={deck}
+        cardDataMap={cardDataMap}
+      />
     </div>
   );
 }

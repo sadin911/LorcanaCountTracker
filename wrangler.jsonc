@@ -13,7 +13,7 @@
   ],
   "vars": {
     "FIREBASE_PROJECT_ID": "lorcanacounttracker",
-    "VITE_R2_CDN_BASE": "https://pub-106d2a10ead74810a7ea0e381ff1f0e1.r2.dev"
+    "VITE_R2_CDN_BASE": "https://lore-cdn.tcgcount.com"
   },
   "assets": {
     "directory": "./dist",
