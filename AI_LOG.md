@@ -277,3 +277,4 @@
 [2026-12-19 11:45] Major | Antigravity | Feat | Dual-box Thai Disney lore & 2,106 authentic card flavor quotes
 [2026-12-19 12:28] Major | Antigravity | Release | v1.0.0 - 13/13 production parity & Disney card lore dual-box
 [2026-12-19 12:47] Major | Antigravity | Feat | Round-2: FleetAppSwitcher, Camera OCR scanner, foil/related testids & CI gate
+[2026-12-19 12:53] Major | Antigravity | Release | v1.1.0 - Round-2 parity (18/18 pillars, 13/13 shared-core)
