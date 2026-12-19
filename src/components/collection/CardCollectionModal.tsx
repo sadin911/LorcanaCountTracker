@@ -213,6 +213,11 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
 
   const imageUrl = resolveCardImageUrl(card.setCode, card.collectorNumber, true);
   const showSheen = isPremiumRarity(card.rarity);
+  const isFoil =
+    showSheen ||
+    card.rarity === 'Legendary' ||
+    (variants.foil ?? 0) > 0 ||
+    (card.finishes.length === 1 && card.finishes[0] === 'foil');
   /* Gyro only here, on a card being looked at on its own — sixty grid tiles
      tilting in unison every time the phone moves is motion sickness, not depth. */
   const tilt = useFoilTilt<HTMLButtonElement>(showSheen, { gyro: true });
@@ -240,6 +245,7 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
           <div className="md:col-span-5 space-y-3">
             <button
               type="button"
+              data-testid={isFoil ? 'card-foil-3d' : undefined}
               onClick={() => setShowZoom(true)}
               ref={tilt.ref}
               onPointerMove={showSheen ? tilt.onPointerMove : undefined}
@@ -887,7 +893,10 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
 
         {/* Related Cards */}
         {(sameName.length > 0 || sameStory.length > 0) && (
-          <div className="border-t border-[#c8b07b]/20 px-4 sm:px-6 py-4 space-y-4 bg-[#1b2038]/50">
+          <div
+            data-testid="related-cards-strip"
+            className="border-t border-[#c8b07b]/20 px-4 sm:px-6 py-4 space-y-4 bg-[#1b2038]/50"
+          >
             <RelatedCardStrip
               title={sameNameTitle}
               cards={sameName}
