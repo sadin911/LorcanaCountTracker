@@ -28,7 +28,8 @@
       "/.well-known/oauth-authorization-server/*",
       "/oauth/register",
       "/oauth/token",
-      "/api/oauth/*"
+      "/api/oauth/*",
+      "/api/admin/summary"
     ]
   },
   "observability": {

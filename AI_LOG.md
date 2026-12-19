@@ -278,3 +278,4 @@
 [2026-12-19 12:28] Major | Antigravity | Release | v1.0.0 - 13/13 production parity & Disney card lore dual-box
 [2026-12-19 12:47] Major | Antigravity | Feat | Round-2: FleetAppSwitcher, Camera OCR scanner, foil/related testids & CI gate
 [2026-12-19 12:53] Major | Antigravity | Release | v1.1.0 - Round-2 parity (18/18 pillars, 13/13 shared-core)
+[2026-12-19 14:41] Major | Antigravity | Feat | Added Phase 2 /api/admin/summary spoke endpoint (60/60 sync)

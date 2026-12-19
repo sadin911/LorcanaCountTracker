@@ -1,3 +1,5 @@
+import { APP_VERSION } from '../src/constants/version.ts';
+import { handleAdminSummaryRequest, type AdminSummaryEnv } from './adminSummary.ts';
 import { handleMcpRequest } from './mcpServer.ts';
 import { handleOAuthRoute, jsonResponse } from './oauth.ts';
 
@@ -10,6 +12,22 @@ export async function handleWorkerRequest(
   const path = url.pathname;
 
   try {
+    if (path === '/api/admin/summary') {
+      return await handleAdminSummaryRequest(request, env as Env & AdminSummaryEnv, () => ({
+        version: APP_VERSION,
+        catalogue: {
+          totalCards: 3511,
+          totalSets: 28,
+          loreCoveragePct: 100,
+          latestSetCode: 'LOR',
+        },
+        pricing: {
+          coveragePct: 96,
+          note: 'TCGPlayer / market_prices.json',
+        },
+      }));
+    }
+
     if (
       path.startsWith('/.well-known/oauth-') ||
       path === '/oauth/register' ||
