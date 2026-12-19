@@ -22,54 +22,60 @@ export function BottomNav({ currentMode, onSelectMode, isAdmin }: Props) {
       {/* Top gold line */}
       <div className="h-[1.5px] w-full bg-gradient-to-r from-transparent via-[#c8b07b] to-transparent" />
 
-      <div className="max-w-md mx-auto px-4 py-1.5 flex items-center justify-around">
+      <div className="max-w-md mx-auto px-4 py-1 flex items-center justify-around">
         {/* Collection Tab */}
         <button
           type="button"
           onClick={() => onSelectMode('collection')}
-          className={`flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition-all duration-200 group ${
+          className={`flex flex-col items-center justify-center h-14 px-4 rounded-2xl transition-all duration-200 group ${
             currentMode === 'collection'
-              ? 'text-[#dfc792] scale-105'
+              ? 'text-[#dfc792]'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <span className="text-xl transition-transform group-hover:scale-110">📖</span>
-          <span className={`text-[10px] font-black tracking-wide mt-0.5 ${
+          <span className="text-xl transition-transform group-hover:scale-110 leading-none">📖</span>
+          <span className={`text-[10px] font-black tracking-wide mt-0.5 leading-tight ${
             currentMode === 'collection' ? 'text-[#dfc792]' : 'text-slate-400'
           }`}>
             Collection
           </span>
-          {currentMode === 'collection' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b]" />
-          )}
+          <span
+            aria-hidden="true"
+            className={`w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b] transition-opacity ${
+              currentMode === 'collection' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
         </button>
 
         {/* Deck Builder Tab */}
         <button
           type="button"
           onClick={() => onSelectMode('deck')}
-          className={`flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition-all duration-200 group relative ${
+          className={`flex flex-col items-center justify-center h-14 px-4 rounded-2xl transition-all duration-200 group relative ${
             currentMode === 'deck'
-              ? 'text-[#dfc792] scale-105'
+              ? 'text-[#dfc792]'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          <div className="relative">
+          <div className="relative leading-none">
             <span className="text-xl transition-transform group-hover:scale-110">🃏</span>
             {deckCount > 0 && (
-              <span className="absolute -top-1 -right-2 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-md">
+              <span className="absolute -top-1 -right-2 px-1.5 py-0.5 leading-none rounded-full bg-amber-500 text-slate-950 text-[9px] font-black shadow-md">
                 {deckCount}
               </span>
             )}
           </div>
-          <span className={`text-[10px] font-black tracking-wide mt-0.5 ${
+          <span className={`text-[10px] font-black tracking-wide mt-0.5 leading-tight ${
             currentMode === 'deck' ? 'text-[#dfc792]' : 'text-slate-400'
           }`}>
             Decks
           </span>
-          {currentMode === 'deck' && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b]" />
-          )}
+          <span
+            aria-hidden="true"
+            className={`w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b] transition-opacity ${
+              currentMode === 'deck' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
         </button>
 
         {/* Admin Tab (only shown if in admin mode) */}
@@ -77,21 +83,24 @@ export function BottomNav({ currentMode, onSelectMode, isAdmin }: Props) {
           <button
             type="button"
             onClick={() => onSelectMode('admin')}
-            className={`flex flex-col items-center justify-center py-1 px-4 rounded-2xl transition-all duration-200 group ${
+            className={`flex flex-col items-center justify-center h-14 px-4 rounded-2xl transition-all duration-200 group ${
               currentMode === 'admin'
-                ? 'text-[#dfc792] scale-105'
+                ? 'text-[#dfc792]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <span className="text-xl transition-transform group-hover:scale-110">⚙️</span>
-            <span className={`text-[10px] font-black tracking-wide mt-0.5 ${
+            <span className="text-xl transition-transform group-hover:scale-110 leading-none">⚙️</span>
+            <span className={`text-[10px] font-black tracking-wide mt-0.5 leading-tight ${
               currentMode === 'admin' ? 'text-[#dfc792]' : 'text-slate-400'
             }`}>
               Admin
             </span>
-            {currentMode === 'admin' && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b]" />
-            )}
+            <span
+              aria-hidden="true"
+              className={`w-1.5 h-1.5 rounded-full bg-[#c8b07b] mt-0.5 shadow-[0_0_8px_#c8b07b] transition-opacity ${
+                currentMode === 'admin' ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
           </button>
         )}
       </div>

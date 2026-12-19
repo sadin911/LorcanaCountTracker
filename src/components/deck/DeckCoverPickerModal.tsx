@@ -113,12 +113,12 @@ export function DeckCoverPickerModal({ deck, onSelectCover, onClose }: Props) {
               placeholder="Search card name..."
               className="w-full px-3 py-1.5 pl-8 rounded-xl bg-slate-900 border border-slate-700 focus:border-[#c8b07b] text-xs text-slate-100 placeholder-slate-500 focus:outline-none transition-colors"
             />
-            <span className="absolute left-2.5 top-1.5 text-xs text-slate-500">🔍</span>
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">🔍</span>
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1.5 text-xs text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white"
               >
                 ✕
               </button>
@@ -157,7 +157,7 @@ export function DeckCoverPickerModal({ deck, onSelectCover, onClose }: Props) {
                       src={thumbUrl}
                       alt={fullName}
                       onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                      className="w-full h-full object-cover group-hover:brightness-110 transition-all"
+                      className={`w-full h-full ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'} group-hover:brightness-110 transition-all`}
                       loading="lazy"
                     />
 

@@ -132,11 +132,11 @@ export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpG
             </div>
 
             {/* Actions: Create & Import */}
-            <div className="flex items-center gap-3 w-full sm:w-auto z-10">
+            <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 w-full sm:w-auto z-10">
               <button
                 type="button"
                 onClick={() => setShowImportExport(true)}
-                className="flex-1 sm:flex-none px-4 py-3 rounded-2xl bg-[#1b2038] hover:bg-[#252c4d] text-slate-200 border border-[#c8b07b]/30 font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
+                className="flex-1 sm:flex-none whitespace-nowrap px-4 py-3 rounded-2xl bg-[#1b2038] hover:bg-[#252c4d] text-slate-200 border border-[#c8b07b]/30 font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
               >
                 <span>📥</span>
                 <span>Import Deck</span>
@@ -145,7 +145,7 @@ export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpG
               <button
                 type="button"
                 onClick={() => setShowNewDeckModal(true)}
-                className="flex-1 sm:flex-none px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-amber-500/20 transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
+                className="flex-1 sm:flex-none whitespace-nowrap px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-amber-500/20 transition-all flex items-center justify-center gap-2 hover:scale-105 active:scale-95"
               >
                 <span>➕</span>
                 <span>Create New Deck</span>
@@ -203,7 +203,7 @@ export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpG
                                 coverCard &&
                                 handleCardImageError(e, coverCard.setCode, coverCard.collectorNumber)
                               }
-                              className="w-full h-full object-cover"
+                              className={`w-full h-full ${coverCard?.layout === 'landscape' ? 'object-contain' : 'object-cover'}`}
                             />
                           ) : (
                             <span className="text-3xl">🃏</span>
@@ -253,7 +253,7 @@ export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpG
                         </div>
 
                         <div className="p-2 rounded-xl bg-slate-900/60 border border-slate-800">
-                          <span className="text-[10px] text-slate-400 block font-semibold flex items-center justify-center gap-0.5">
+                          <span className="text-[10px] text-slate-400 font-semibold flex items-center justify-center gap-0.5">
                             <LorcanaInkwellIcon inkable={true} className="w-2.5 h-2.5 text-amber-400" />
                             <span>Inkable</span>
                           </span>
@@ -279,7 +279,7 @@ export function DeckManager({ onSwitchToCollection, onOpenFamilyMode, onOpenMcpG
                       {/* Missing Cards Alert Bar */}
                       <div
                         onClick={() => setSelectedMissingDeckId(deck.id)}
-                        className="mt-3 p-2.5 rounded-2xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-[#c8b07b]/40 transition-all flex items-center justify-between text-xs cursor-pointer group/miss"
+                        className="mt-3 p-2.5 rounded-2xl bg-slate-900/80 hover:bg-slate-800/75 border border-slate-800 hover:border-[#c8b07b]/40 transition-all flex items-center justify-between text-xs cursor-pointer group/miss"
                       >
                         <div className="flex items-center gap-2">
                           <span>{missingReport.totalCardsMissing === 0 ? '🎉' : '📋'}</span>

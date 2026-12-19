@@ -170,7 +170,7 @@ export function SharedCollectionViewer({
                           alt={cardDisplayName(card)}
                           loading="lazy"
                           onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                          className="h-full w-full object-cover"
+                          className={`h-full w-full ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'}`}
                         />
                       </div>
                       <div className="p-2.5 space-y-1">

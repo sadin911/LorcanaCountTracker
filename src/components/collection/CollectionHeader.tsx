@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { selectActiveCollection, useCollectionStore } from '../../store/collectionStore';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
@@ -67,6 +67,27 @@ export function CollectionHeader({
   const [showSetProgress, setShowSetProgress] = useState(false);
   const [showCameraScanner, setShowCameraScanner] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const mobileUserMenuRef = useRef<HTMLDivElement>(null);
+  const desktopUserMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showUserMenu) return;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (mobileUserMenuRef.current?.contains(target)) return;
+      if (desktopUserMenuRef.current?.contains(target)) return;
+      setShowUserMenu(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowUserMenu(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [showUserMenu]);
 
   const { isInstalled, isIOS, canPromptDirectly, promptInstall } = usePWAInstall();
 
@@ -111,7 +132,7 @@ export function CollectionHeader({
       {/* Signature Disney Lorcana Gold Filigree Header Line */}
       <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#c8b07b] to-transparent" />
 
-      <div className="px-2.5 sm:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
+      <div className="px-2.5 sm:px-4 xl:px-6 py-2 sm:py-2.5 space-y-2 max-w-7xl mx-auto">
         {/* MOBILE LAYOUT (2 Rows: Top Identity & Actions, Bottom Sync & Binder Info) */}
         <div className="flex flex-col gap-2 sm:hidden">
           {/* Row 1: Logo, Title, Actions */}
@@ -139,7 +160,7 @@ export function CollectionHeader({
                   onClick={handleInstallClick}
                   aria-label="Install Lorcana Tracker App"
                   title="Install Lorcana Tracker App"
-                  className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold shrink-0"
+                  className="flex items-center gap-1 px-2 h-8 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm font-bold shrink-0"
                 >
                   <span className="text-sm">📲</span>
                 </button>
@@ -151,7 +172,7 @@ export function CollectionHeader({
                 data-testid="mobile-binder-picker-btn"
                 onClick={() => setShowProfiles(true)}
                 title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group text-slate-200 hover:text-[#dfc792] min-h-[36px] shrink-0"
+                className="flex items-center gap-1 px-2 h-8 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group text-slate-200 hover:text-[#dfc792] shrink-0"
               >
                 <span className="text-sm">{activeProfile?.icon ?? '📘'}</span>
                 <span className="text-amber-400/80 text-[10px]">▾</span>
@@ -159,15 +180,15 @@ export function CollectionHeader({
 
               {/* Auth Button */}
               {!isFirebaseConfigured ? (
-                <span className="px-2 py-1 rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium">
+                <span className="px-2 h-8 flex items-center rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium">
                   Offline
                 </span>
               ) : user ? (
-                <div className="relative">
+                <div ref={mobileUserMenuRef} className="relative">
                   <button
                     type="button"
                     onClick={() => setShowUserMenu((v) => !v)}
-                    className="flex items-center gap-1 p-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 transition-all min-h-[36px]"
+                    className="flex items-center gap-1 px-1.5 h-8 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 transition-all"
                   >
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full ring-1 ring-[#c8b07b]" />
@@ -180,9 +201,7 @@ export function CollectionHeader({
                   </button>
 
                   {showUserMenu && (
-                    <>
-                      <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
-                      <div className="absolute right-0 mt-2 z-50 w-60 rounded-2xl border border-[#c8b07b]/30 bg-[#1b2038]/95 backdrop-blur-xl shadow-2xl p-3 animate-fade-in space-y-2">
+                    <div className="absolute right-0 mt-2 z-50 w-60 rounded-2xl border border-[#c8b07b]/30 bg-[#1b2038]/95 backdrop-blur-xl shadow-2xl p-3 animate-fade-in space-y-2">
                         <div className="border-b border-slate-700/60 pb-2">
                           <p className="text-xs font-bold text-slate-100 truncate">{user.displayName || 'Illumite'}</p>
                           <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
@@ -277,7 +296,6 @@ export function CollectionHeader({
                           Sign out
                         </button>
                       </div>
-                    </>
                   )}
                 </div>
               ) : (
@@ -285,7 +303,7 @@ export function CollectionHeader({
                   type="button"
                   disabled={authLoading}
                   onClick={() => void signIn()}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px] shrink-0 whitespace-nowrap"
+                  className="flex items-center gap-1 px-2.5 h-8 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 shrink-0 whitespace-nowrap"
                 >
                   <span>☁️</span>
                   <span>Sign In</span>
@@ -295,25 +313,25 @@ export function CollectionHeader({
           </div>
 
           {/* Row 2: Sync Badge, Currency & Active Binder Name */}
-          <div className="flex items-center justify-between gap-2 px-1">
-            <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center justify-between gap-1.5 px-0.5 min-w-0">
+            <div className="flex items-center gap-1 shrink-0">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-semibold whitespace-nowrap shrink-0 ${badge.className}`}
+                className={`inline-flex items-center gap-1 px-2 h-7 rounded-full border text-[10px] font-semibold whitespace-nowrap shrink-0 ${badge.className}`}
                 title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-                <span>{badge.text}</span>
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${badge.dot}`} />
+                <span>v{APP_VERSION}</span>
               </span>
-              <CurrencySelector variant="compact" />
+              <CurrencySelector variant="compact" className="h-7 px-2 text-[10px]" />
             </div>
 
-            <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
               <button
                 type="button"
                 data-testid="mobile-share-button"
                 onClick={() => setShowShareModal(true)}
                 title="Share collection (read-only link)"
-                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 py-1 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center justify-center bg-[#1b2038] w-7 h-7 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
               >
                 <span>🔗</span>
               </button>
@@ -325,7 +343,7 @@ export function CollectionHeader({
                   setShowTextImport(true);
                 }}
                 title="Import cards (Voice & Text)"
-                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 py-1 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold flex items-center gap-1 bg-[#1b2038] px-2 h-7 rounded-lg border border-[#c8b07b]/30 active:scale-95 transition-all shadow-sm shrink-0 whitespace-nowrap"
               >
                 <span>📥</span>
                 <span>Import</span>
@@ -334,7 +352,7 @@ export function CollectionHeader({
               <button
                 type="button"
                 onClick={() => setShowProfiles(true)}
-                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold min-w-0 max-w-[115px] flex items-center gap-1 bg-[#1b2038]/60 px-2 py-1 rounded-lg border border-[#c8b07b]/20"
+                className="text-[11px] text-[#dfc792] hover:text-[#f3e5c8] font-bold min-w-0 flex-1 max-w-[140px] flex items-center justify-center gap-1 bg-[#1b2038]/60 px-2 h-7 rounded-lg border border-[#c8b07b]/20"
               >
                 <span className="shrink-0">{activeProfile?.icon ?? '📘'}</span>
                 <span className="truncate">{activeProfile?.name ?? 'Binder'}</span>
@@ -343,10 +361,10 @@ export function CollectionHeader({
           </div>
         </div>
 
-        {/* DESKTOP / TABLET LAYOUT (Wraps cleanly without overlap below xl) */}
-        <div className="hidden sm:flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* DESKTOP / TABLET LAYOUT (Single row on lg+, clean wrap below lg) */}
+        <div className="hidden sm:flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-2">
           {/* Logo & Identity */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <img
               src={logoUrl}
               alt="Disney Lorcana TCG"
@@ -359,7 +377,7 @@ export function CollectionHeader({
                 Tracker
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${badge.className}`}
+                className={`hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap ${badge.className}`}
                 title={`App Version: v${APP_VERSION} • Status: ${badge.text}`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
@@ -369,7 +387,7 @@ export function CollectionHeader({
           </div>
 
           {/* Right Action Tools */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5 lg:gap-2 min-w-0">
+          <div className="flex flex-wrap lg:flex-nowrap items-center justify-end gap-1 xl:gap-1.5 min-w-0">
             {/* Currency Selector */}
             <CurrencySelector variant="dropdown" />
 
@@ -379,10 +397,10 @@ export function CollectionHeader({
                 type="button"
                 onClick={onSwitchToDeck}
                 title="Open Deck Builder"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm min-h-[36px] font-bold group shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 px-2 xl:px-2.5 h-9 rounded-xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm font-bold group shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm group-hover:scale-110 transition-transform">🃏</span>
-                <span>Decks</span>
+                <span className="hidden xl:inline">Decks</span>
               </button>
             )}
 
@@ -392,14 +410,14 @@ export function CollectionHeader({
               data-testid="desktop-binder-picker-btn"
               onClick={() => setShowProfiles(true)}
               title={`Active ${isFamilyActive ? 'Family Vault' : 'Binder'}: ${activeProfile?.name ?? 'Binder'}`}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] min-h-[36px] shrink-0 whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs transition-all shadow-sm group hover:text-[#dfc792] shrink-0 whitespace-nowrap"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">{activeProfile?.icon ?? '📘'}</span>
-              <span className="max-w-[110px] xl:max-w-[140px] truncate font-bold text-slate-200">
+              <span className="max-w-[84px] xl:max-w-[140px] truncate font-bold text-slate-200">
                 {activeProfile?.name ?? 'Binder'}
               </span>
               {isFamilyActive && (
-                <span className="hidden xl:inline px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
+                <span className="hidden 2xl:inline px-1.5 py-0.5 rounded bg-indigo-500/25 border border-indigo-400/40 text-[9px] font-bold text-indigo-200">
                   Family
                 </span>
               )}
@@ -413,14 +431,14 @@ export function CollectionHeader({
                 aria-label="Family Mode"
                 onClick={onOpenFamilyMode}
                 title="Family Mode — Shared Collection Vaults"
-                className={`flex px-2.5 py-1.5 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap ${
+                className={`flex px-2 xl:px-2.5 h-9 rounded-xl border active:scale-95 text-xs transition-all shadow-sm items-center gap-1.5 font-bold shrink-0 whitespace-nowrap ${
                   isFamilyActive
                     ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-100'
                     : 'bg-[#1b2038] border-[#c8b07b]/30 hover:border-[#c8b07b] text-slate-200 hover:text-[#dfc792]'
                 }`}
               >
                 <span className="text-sm">👨‍👩‍👧‍👦</span>
-                <span className="hidden xl:inline">Family</span>
+                <span className="hidden 2xl:inline">Family</span>
               </button>
             )}
 
@@ -431,10 +449,10 @@ export function CollectionHeader({
                 aria-label="Connect AI (MCP)"
                 onClick={onOpenMcpGuide}
                 title="Connect AI Assistant (Remote MCP OAuth 2.1)"
-                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold shrink-0 whitespace-nowrap"
+                className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-200 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 font-bold shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm">🤖</span>
-                <span className="hidden xl:inline">MCP</span>
+                <span className="hidden 2xl:inline">MCP</span>
               </button>
             )}
 
@@ -448,10 +466,10 @@ export function CollectionHeader({
                 setShowTextImport(true);
               }}
               title="Voice card collector (Speak card numbers or names)"
-              className="flex px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792]/15 via-[#c8b07b]/15 to-[#dfc792]/20 hover:from-[#dfc792]/25 hover:to-[#dfc792]/30 border border-[#c8b07b]/40 hover:border-[#dfc792] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] font-bold group shrink-0 whitespace-nowrap"
+              className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-gradient-to-r from-[#dfc792]/15 via-[#c8b07b]/15 to-[#dfc792]/20 hover:from-[#dfc792]/25 hover:to-[#dfc792]/30 border border-[#c8b07b]/40 hover:border-[#dfc792] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 font-bold group shrink-0 whitespace-nowrap"
             >
               <span className="text-sm group-hover:scale-110 transition-transform">🎙️</span>
-              <span className="hidden xl:inline">Voice</span>
+              <span className="hidden 2xl:inline">Voice</span>
             </button>
 
             {/* Import Cards from Text */}
@@ -463,10 +481,10 @@ export function CollectionHeader({
                 setShowTextImport(true);
               }}
               title="Import cards from voice or text (e.g. Set13 1,3)"
-              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
+              className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">📥</span>
-              <span className="font-bold">Import</span>
+              <span className="hidden 2xl:inline font-bold">Import</span>
             </button>
 
             {/* Share Collection */}
@@ -476,10 +494,10 @@ export function CollectionHeader({
               aria-label="Share collection"
               onClick={() => setShowShareModal(true)}
               title="Share read-only collection link"
-              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
+              className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">🔗</span>
-              <span className="hidden xl:inline font-bold">Share</span>
+              <span className="hidden 2xl:inline font-bold">Share</span>
             </button>
 
             {/* Backup / Export */}
@@ -488,7 +506,7 @@ export function CollectionHeader({
               aria-label="Backup and restore collection"
               onClick={() => setShowBackup(true)}
               title="Backup & restore collection"
-              className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 min-h-[36px] shrink-0 whitespace-nowrap"
+              className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-slate-300 hover:text-[#dfc792] transition-all shadow-sm items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <span className="text-sm">💾</span>
               <span className="hidden 2xl:inline font-bold">Backup</span>
@@ -504,10 +522,10 @@ export function CollectionHeader({
                 aria-label="Install Lorcana Tracker App"
                 onClick={handleInstallClick}
                 title="Install Lorcana Tracker App"
-                className="flex px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 min-h-[36px] group shrink-0 whitespace-nowrap"
+                className="flex px-2 xl:px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/40 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm items-center gap-1.5 group shrink-0 whitespace-nowrap"
               >
                 <span className="text-sm group-hover:scale-110 transition-transform">📲</span>
-                <span className="hidden xl:inline font-bold">Install</span>
+                <span className="hidden 2xl:inline font-bold">Install</span>
               </button>
             )}
 
@@ -515,16 +533,16 @@ export function CollectionHeader({
             {!isFirebaseConfigured ? (
               <span
                 title="Set VITE_FIREBASE_* in .env.local to enable cloud sync"
-                className="px-2 py-1 rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium flex items-center min-h-[36px] shrink-0 whitespace-nowrap"
+                className="px-2 h-9 rounded-xl bg-[#1b2038]/60 border border-[#c8b07b]/20 text-[10px] text-slate-400 font-medium flex items-center shrink-0 whitespace-nowrap"
               >
                 Offline
               </span>
             ) : user ? (
-              <div className="relative shrink-0">
+              <div ref={desktopUserMenuRef} className="relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowUserMenu((v) => !v)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 transition-all min-h-[36px]"
+                  className="flex items-center gap-1 px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 transition-all"
                 >
                   {user.photoURL ? (
                     <img src={user.photoURL} alt="" className="w-6 h-6 rounded-full ring-1 ring-[#c8b07b]" />
@@ -537,9 +555,7 @@ export function CollectionHeader({
                 </button>
 
                 {showUserMenu && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
-                    <div className="absolute right-0 mt-2 z-50 w-60 rounded-2xl border border-[#c8b07b]/30 bg-[#1b2038]/95 backdrop-blur-xl shadow-2xl p-3 animate-fade-in space-y-2">
+                  <div className="absolute right-0 mt-2 z-50 w-60 rounded-2xl border border-[#c8b07b]/30 bg-[#1b2038]/95 backdrop-blur-xl shadow-2xl p-3 animate-fade-in space-y-2">
                       <div className="border-b border-slate-700/60 pb-2">
                         <p className="text-xs font-bold text-slate-100 truncate">{user.displayName || 'Illumite'}</p>
                         <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
@@ -607,7 +623,6 @@ export function CollectionHeader({
                         Sign out
                       </button>
                     </div>
-                  </>
                 )}
               </div>
             ) : (
@@ -615,7 +630,7 @@ export function CollectionHeader({
                 type="button"
                 disabled={authLoading}
                 onClick={() => void signIn()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 min-h-[36px] shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] hover:brightness-110 active:scale-95 text-[#131627] text-xs font-extrabold transition-all shadow-md shadow-[#c8b07b]/20 disabled:opacity-50 shrink-0 whitespace-nowrap"
               >
                 <span>☁️</span>
                 <span>Sign In</span>
@@ -681,7 +696,7 @@ export function CollectionHeader({
               data-testid="collection-progress-btn"
               onClick={() => setShowSetProgress(true)}
               title="View per-set completion progress"
-              className="flex items-center gap-2.5 shrink-0 px-2 py-1 -mx-2 -my-1 rounded-xl hover:bg-[#1b2038]/80 active:scale-[0.98] transition-all cursor-pointer"
+              className="flex items-center gap-2.5 shrink-0 h-8 sm:h-9 px-2 rounded-xl hover:bg-[#1b2038]/80 active:scale-[0.98] transition-all cursor-pointer"
             >
               <div className="w-28 sm:w-36 h-2.5 bg-[#131627] rounded-full overflow-hidden border border-[#c8b07b]/30 p-0.5">
                 <div
@@ -701,7 +716,7 @@ export function CollectionHeader({
                 aria-label="Open camera card scanner"
                 title="Scan card code with camera or photo OCR"
                 onClick={() => setShowCameraScanner(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/35 hover:border-[#dfc792] active:scale-95 text-[11px] font-bold text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 h-8 sm:h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/35 hover:border-[#dfc792] active:scale-95 text-[11px] font-bold text-[#dfc792] hover:text-[#f3e5c8] transition-all shadow-sm shrink-0 whitespace-nowrap"
               >
                 <svg
                   className="w-3.5 h-3.5 shrink-0"

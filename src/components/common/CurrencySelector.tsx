@@ -27,7 +27,7 @@ export function CurrencySelector({ variant = 'dropdown', className = '' }: Curre
 
   if (variant === 'tabs') {
     return (
-      <div className={`inline-flex items-center gap-1 bg-[#131627] p-0.5 rounded-xl border border-[#c8b07b]/30 ${className}`}>
+      <div className={`inline-flex items-center gap-1 bg-[#131627] p-0.5 rounded-xl border border-[#c8b07b]/30 max-w-full overflow-x-auto scrollbar-none ${className}`}>
         {SUPPORTED_CURRENCIES.map((c) => {
           const isActive = currency === c.code;
           return (
@@ -35,7 +35,7 @@ export function CurrencySelector({ variant = 'dropdown', className = '' }: Curre
               key={c.code}
               type="button"
               onClick={() => setCurrency(c.code)}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+              className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all whitespace-nowrap shrink-0 ${
                 isActive
                   ? 'bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] text-[#131627] shadow-sm font-black'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-[#1b2038]'
@@ -75,7 +75,7 @@ export function CurrencySelector({ variant = 'dropdown', className = '' }: Curre
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] font-bold transition-all shadow-sm group min-h-[36px]"
+        className="flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 hover:border-[#c8b07b] active:scale-95 text-xs text-[#dfc792] hover:text-[#f3e5c8] font-bold transition-all shadow-sm group whitespace-nowrap shrink-0"
         title="Select Currency"
       >
         <span className="text-sm">💱</span>

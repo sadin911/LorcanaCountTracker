@@ -163,7 +163,7 @@ export function CollectionTextImportModal({ onClose, initialTab }: Props) {
           >
             <span>🎙️</span>
             <span>Voice Studio</span>
-            <span className="px-1.5 py-0.2 rounded bg-[#c8b07b]/20 text-[#dfc792] text-[9px] font-black uppercase">
+            <span className="px-1.5 py-0.5 leading-none rounded bg-[#c8b07b]/20 text-[#dfc792] text-[9px] font-black uppercase">
               Live
             </span>
           </button>

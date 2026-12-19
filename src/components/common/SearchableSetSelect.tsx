@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { getSetBoosterImage } from '../../utils/boosterImages';
 
 /**
@@ -44,10 +45,29 @@ export function SearchableSetSelect({
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   /** How the list was opened, so the effect below knows whether to focus. */
   const openedByTouch = useRef(false);
+
+  const updateCoords = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const isMobile = window.innerWidth < 640;
+    const margin = 12;
+    const width = isMobile
+      ? window.innerWidth - margin * 2
+      : Math.min(420, window.innerWidth - margin * 2);
+    const left = isMobile
+      ? margin
+      : Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin));
+    const top = Math.min(rect.bottom + 6, Math.max(margin, window.innerHeight - 160));
+    setCoords({ top, left, width });
+  }, []);
 
   const selected = sets.find((s) => s.code === selectedSet);
   const selectedBooster = selected && showCode ? getSetBoosterImage(selected.code) : null;
@@ -63,10 +83,21 @@ export function SearchableSetSelect({
       setQuery('');
       return;
     }
+    updateCoords();
     const onDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setIsOpen(false);
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target)) return;
+      if (popoverRef.current?.contains(target)) return;
+      setIsOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    const onViewportChange = () => updateCoords();
     document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
 
     /* Focus the search field only when the list was opened with a mouse, where it
        lets you type straight away. Opened with a finger, focusing would summon the
@@ -79,9 +110,12 @@ export function SearchableSetSelect({
 
     return () => {
       document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
       if (t !== undefined) clearTimeout(t);
     };
-  }, [isOpen]);
+  }, [isOpen, updateCoords]);
 
   const pick = (code: string) => {
     onSelectSet(code);
@@ -100,7 +134,7 @@ export function SearchableSetSelect({
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const list = containerRef.current?.querySelector('[data-setlist]');
+      const list = popoverRef.current?.querySelector('[data-setlist]');
       list?.scrollBy({ top: e.key === 'ArrowDown' ? 48 : -48, behavior: 'smooth' });
     }
   };
@@ -108,12 +142,13 @@ export function SearchableSetSelect({
   return (
     <div ref={containerRef} className={`relative ${isOpen ? 'z-50' : 'z-20'} ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onPointerDown={(e) => {
           openedByTouch.current = e.pointerType === 'touch' || e.pointerType === 'pen';
         }}
         onClick={() => setIsOpen((v) => !v)}
-        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-3 sm:py-2 rounded-xl border text-sm sm:text-xs font-semibold transition-all shadow-sm min-h-[42px] sm:min-h-[38px] active:scale-98 ${
+        className={`w-full flex items-center justify-between gap-2 px-3 rounded-xl border text-sm sm:text-xs font-semibold transition-all shadow-sm h-10 sm:h-9 active:scale-98 ${
           isOpen
             ? 'bg-[#252a48] border-[#c8b07b] text-[#dfc792] ring-2 ring-[#c8b07b]/30'
             : selected
@@ -184,10 +219,11 @@ export function SearchableSetSelect({
         </span>
       </button>
 
-      {isOpen && (
+      {isOpen && coords && typeof document !== 'undefined' && createPortal(
         <div
-          className="absolute z-50 mt-1.5 w-full sm:min-w-[420px] max-w-[95vw] rounded-2xl border border-[#c8b07b]/40 bg-[#1b2038]/95 backdrop-blur-2xl shadow-2xl shadow-black/90 animate-fade-in overflow-hidden"
-          style={{ maxHeight: 440 }}
+          ref={popoverRef}
+          className="fixed z-[110] rounded-2xl border border-[#c8b07b]/40 bg-[#1b2038]/95 backdrop-blur-2xl shadow-2xl shadow-black/90 animate-fade-in overflow-hidden"
+          style={{ top: coords.top, left: coords.left, width: coords.width, maxHeight: 'min(440px, calc(100dvh - 5rem))' }}
         >
           <div className="p-2.5 border-b border-[#c8b07b]/20 bg-[#131627]/80">
             <div className="relative">
@@ -305,7 +341,8 @@ export function SearchableSetSelect({
               {filtered.length} {itemNoun}
             </span>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -340,9 +340,9 @@ export function CollectionTracker({
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed z-40 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] text-[#131627] text-xs font-black shadow-xl shadow-black/80 hover:brightness-110 active:scale-95 transition-all border border-[#c8b07b]"
+          className="fixed z-30 px-3.5 py-2.5 rounded-full bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] text-[#131627] text-xs font-black shadow-xl shadow-black/80 hover:brightness-110 active:scale-95 transition-all border border-[#c8b07b]"
           style={{
-            bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))',
+            bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))',
             right: 'calc(1.25rem + env(safe-area-inset-right, 0px))',
           }}
         >

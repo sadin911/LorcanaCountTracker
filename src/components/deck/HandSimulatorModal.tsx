@@ -294,7 +294,7 @@ export function HandSimulatorModal({
                         src={resolveCardImageUrl(card.setCode, card.collectorNumber, false)}
                         alt={cardDisplayName(card)}
                         onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'}`}
                       />
                     </div>
                     <div className="bg-[#0d0f1b] p-1.5">
