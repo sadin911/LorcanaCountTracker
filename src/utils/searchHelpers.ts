@@ -5,6 +5,7 @@
  * 3. Text, character, story, classification, and ink searches
  */
 import type { LorcanaCard } from '../types/card';
+import { getOfficialFlavorText, getStoryMeta } from './cardLore';
 
 const CLEAN_CACHE_LIMIT = 5000;
 const cleanCache = new Map<string, string>();
@@ -132,6 +133,8 @@ const searchKeyCache = new WeakMap<LorcanaCard, string>();
 export function getCardSearchKey(card: LorcanaCard): string {
   let key = searchKeyCache.get(card);
   if (key === undefined) {
+    const storyMeta = getStoryMeta(card.story);
+    const officialFlavor = getOfficialFlavorText(card.id) ?? '';
     key = cleanString(
       [
         card.id,
@@ -142,6 +145,8 @@ export function getCardSearchKey(card: LorcanaCard): string {
         card.setCode,
         card.setName,
         card.story,
+        storyMeta.titleTh,
+        officialFlavor,
         card.types.join(' '),
         card.classifications.join(' '),
         card.inks.join(' '),

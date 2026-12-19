@@ -31,6 +31,7 @@ import { useAuthStore } from '../../store/authStore';
 import { usePricingStore, CURRENCY_SYMBOLS } from '../../store/pricingStore';
 import { CurrencySelector } from '../common/CurrencySelector';
 import { analytics } from '../../utils/analytics';
+import { getCardLore } from '../../utils/cardLore';
 
 interface Props {
   card: LorcanaCard;
@@ -77,6 +78,8 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
   const formatPrice = usePricingStore((s) => s.formatPrice);
   const calculateCardTotalValue = usePricingStore((s) => s.calculateCardTotalValue);
   const logCardSaleTransaction = usePricingStore((s) => s.logCardSaleTransaction);
+
+  const cardLore = useMemo(() => getCardLore(card), [card]);
 
   const [costInput, setCostInput] = useState<string>('');
   const [sellInput, setSellInput] = useState<string>('');
@@ -406,6 +409,55 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                 {card.text}
               </p>
             )}
+
+            {/* Lore & Story Origin (Talingchan-style Dual Boxes) */}
+            <div
+              data-testid="card-detail-lore"
+              className="bg-gradient-to-br from-amber-950/45 via-[#1b192b] to-rose-950/35 p-3.5 rounded-xl border border-amber-500/35 space-y-1.5"
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+                <svg
+                  className="w-3.5 h-3.5 shrink-0 text-amber-400"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                <span>ที่มาเรื่องราว Disney &amp; เกร็ดการ์ด Lorcana:</span>
+              </div>
+              <p className="text-xs leading-relaxed text-amber-100/90 whitespace-pre-wrap">
+                {cardLore.lore}
+              </p>
+            </div>
+
+            <div
+              data-testid="card-detail-flavor-text"
+              className="bg-slate-900/75 p-3 rounded-xl border border-slate-700/70 flex items-start gap-2.5"
+            >
+              <svg
+                className="w-4 h-4 shrink-0 text-amber-400/70 mt-0.5"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 0 1-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179zm10 0C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311 1.804.167 3.226 1.648 3.226 3.489a3.5 3.5 0 0 1-3.5 3.5c-1.073 0-2.099-.49-2.748-1.179z" />
+              </svg>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    {cardLore.isOfficialFlavor ? 'คำโปรยบนการ์ด' : 'คำคมประจำเรื่อง'}
+                  </span>
+                </div>
+                <p className="text-xs italic leading-relaxed text-slate-300">
+                  {cardLore.flavorText}
+                </p>
+              </div>
+            </div>
 
             {/* Finish Counters */}
             <div className="space-y-2.5 pt-1">

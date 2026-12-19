@@ -154,5 +154,38 @@ describe('searchHelpers', () => {
       expect(matcher(woody)).toBe(true);
       expect(matcher(minnie)).toBe(false);
     });
+
+    it('matches Thai Disney story titles and authentic flavor quotes', () => {
+      const elsa = mockCard({
+        id: '1-42',
+        name: 'Elsa',
+        version: 'Spirit of Winter',
+        setCode: '1',
+        setName: 'The First Chapter',
+        collectorNumber: '42',
+        story: 'Frozen',
+      });
+      const moana = mockCard({
+        id: '1-14',
+        name: 'Moana',
+        version: 'Of Motunui',
+        setCode: '1',
+        setName: 'The First Chapter',
+        collectorNumber: '14',
+        story: 'Moana',
+      });
+
+      const frozenMatcher = createCardMatcher('ราชินีหิมะ');
+      expect(frozenMatcher(elsa)).toBe(true);
+      expect(frozenMatcher(moana)).toBe(false);
+
+      const moanaMatcher = createCardMatcher('โมอาน่า');
+      expect(moanaMatcher(moana)).toBe(true);
+      expect(moanaMatcher(elsa)).toBe(false);
+
+      const flavorMatcher = createCardMatcher('restore the heart of Te Fiti');
+      expect(flavorMatcher(moana)).toBe(true);
+      expect(flavorMatcher(elsa)).toBe(false);
+    });
   });
 });

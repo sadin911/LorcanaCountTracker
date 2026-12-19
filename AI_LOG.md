@@ -273,3 +273,5 @@
 [2026-12-19 10:26] Major | Antigravity | Release | v0.11.0 - Custom R2 CDN, Cloud Users Admin, Share, Set % & Hand Sim
 [2026-12-19 10:49] Major | Antigravity | Refactor | Extract shared-core adapter (appConfig.ts) & sync 8 canonical core files
 [2026-12-19 11:05] Major | Antigravity | Release | v0.11.1 - shared-core & APP_CONFIG adapter sync release
+
+[2026-12-19 11:45] Major | Antigravity | Feat | Dual-box Thai Disney lore & 2,106 authentic card flavor quotes
