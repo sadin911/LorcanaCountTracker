@@ -281,3 +281,4 @@
 [2026-12-19 14:41] Major | Antigravity | Feat | Added Phase 2 /api/admin/summary spoke endpoint (60/60 sync)
 [2026-12-19 15:00] Major | Antigravity | Release | Bump SemVer to v1.2.0 for Phase 2 Spoke API
 [2026-12-19 15:40] Major | Antigravity | Edit | UI layout parity, dead TW4 fixes, E2E layout guard (58/58 E2E)
+[2026-12-19 15:44] Major | Antigravity | Release | Bump SemVer to v1.2.1 for fleet UI layout parity
