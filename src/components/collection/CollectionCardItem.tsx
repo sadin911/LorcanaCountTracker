@@ -58,7 +58,7 @@ export const CollectionCardItem = memo(function CollectionCardItem({
       onClick={() => onSelect(card)}
       onPointerMove={showSheen ? tilt.onPointerMove : undefined}
       onPointerLeave={showSheen ? tilt.onPointerLeave : undefined}
-      className={`group relative rounded-2xl border cursor-pointer hover:z-10 overflow-hidden ${
+      className={`group relative flex flex-col h-full rounded-2xl border cursor-pointer hover:z-10 overflow-hidden ${
         owned
           ? 'border-[#c8b07b]/60 bg-[#1b2038]/95 ring-1 ring-[#c8b07b]/20'
           : 'bg-[#131627]/80 border-[#c8b07b]/20 hover:border-[#c8b07b]/60'
@@ -142,50 +142,53 @@ export const CollectionCardItem = memo(function CollectionCardItem({
         {/* Bottom Left: Market Price Badge */}
         {priceDisplay && (
           <div
-            className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-[#0d0f1b]/90 backdrop-blur-md border border-[#c8b07b]/35 text-[#dfc792] text-[10px] font-mono font-bold shadow-md shadow-black/80 flex items-center gap-1 group-hover:border-[#c8b07b] group-hover:text-amber-300 transition-colors pointer-events-none"
+            className="absolute bottom-1.5 left-1.5 max-w-[calc(100%-3rem)] min-w-0 px-2 py-0.5 rounded-lg bg-[#0d0f1b]/90 backdrop-blur-md border border-[#c8b07b]/35 text-[#dfc792] text-[10px] font-mono font-bold shadow-md shadow-black/80 flex items-center gap-1 group-hover:border-[#c8b07b] group-hover:text-amber-300 transition-colors pointer-events-none"
             title={`Market Price: ${regularUSD !== null ? `Regular: ${formatPrice(regularUSD, currency)}` : ''} ${foilUSD !== null ? `• Foil: ${formatPrice(foilUSD, currency)}` : ''}`}
           >
-            {isFoilPrice && <span className="text-[9px] text-amber-400">✨</span>}
-            <span>{priceDisplay}</span>
+            {isFoilPrice && <span className="text-[9px] text-amber-400 shrink-0">✨</span>}
+            <span className="truncate">{priceDisplay}</span>
           </div>
         )}
       </div>
 
-      <div className="p-2 space-y-1 bg-[#1b2038]/80 backdrop-blur-md border-t border-[#c8b07b]/15">
-        <div className="flex items-center justify-between gap-1 text-[9px] font-mono text-slate-400">
-          <span className="truncate text-slate-300">
-            {card.setCode}·{card.collectorNumber}
-          </span>
-          <span className={`inline-flex items-center gap-1 ${RARITY_STYLES[card.rarity]}`}>
-            <LorcanaRarityIcon rarity={card.rarity} className="w-2.5 h-2.5 shrink-0" />
-            {rarityLabel(card.rarity)}
-          </span>
-        </div>
+      <div className="p-2 flex-1 flex flex-col justify-between gap-1 bg-[#1b2038]/80 backdrop-blur-md border-t border-[#c8b07b]/15">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-1 text-[9px] font-mono text-slate-400">
+            <span className="truncate text-slate-300 min-w-0">
+              {card.setCode}·{card.collectorNumber}
+            </span>
+            <span className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${RARITY_STYLES[card.rarity]}`}>
+              <LorcanaRarityIcon rarity={card.rarity} className="w-2.5 h-2.5 shrink-0" />
+              {rarityLabel(card.rarity)}
+            </span>
+          </div>
 
-        <div className="flex items-center gap-1.5">
-          {primaryInk && <LorcanaInkIcon ink={primaryInk} className="w-3.5 h-3.5 shrink-0" />}
-          <p className={`truncate text-xs font-bold ${owned ? 'text-[#f5e4bd]' : 'text-slate-300'}`}>
-            {card.name}
+          <div className="flex items-center gap-1.5">
+            {primaryInk && <LorcanaInkIcon ink={primaryInk} className="w-3.5 h-3.5 shrink-0" />}
+            <p className={`truncate text-xs font-bold ${owned ? 'text-[#f5e4bd]' : 'text-slate-300'}`}>
+              {card.name}
+            </p>
+          </div>
+          <p className="truncate text-[10px] text-slate-400 italic min-h-[14px]">
+            {card.version ?? ''}
           </p>
         </div>
-        {card.version && <p className="truncate text-[10px] text-slate-400 italic">{card.version}</p>}
 
-        {count > 0 && (
-          <div className="flex flex-wrap gap-1 pt-1">
-            {(Object.entries(variants) as [keyof typeof FINISH_META, number][])
+        <div className="flex flex-wrap gap-1 pt-1 min-h-[20px]">
+          {count > 0 &&
+            (Object.entries(variants) as [keyof typeof FINISH_META, number][])
               .filter(([, n]) => Number(n) > 0)
               .map(([finish, n]) => (
                 <span
                   key={String(finish)}
-                  className={`px-1.5 py-0.2 rounded-md bg-[#131627] border border-[#c8b07b]/30 text-[9px] font-bold ${
+                  className={`px-1.5 py-0.5 leading-none rounded-md bg-[#131627] border border-[#c8b07b]/30 text-[9px] font-bold ${
                     FINISH_META[String(finish)]?.color ?? 'text-slate-300'
                   }`}
                 >
                   {String(finish).charAt(0).toUpperCase()}:{n}
                 </span>
               ))}
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

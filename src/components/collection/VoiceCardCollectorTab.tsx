@@ -450,7 +450,7 @@ export function VoiceCardCollectorTab({
                   <span className="text-sm">{ttsEnabled ? '🔊' : '🔈'}</span>
                   <span className="hidden sm:inline">TTS {ttsEnabled ? 'On' : 'Off'}</span>
                   {ttsEnabled && !hasThaiTtsSupport() && (
-                    <span className="text-[10px] px-1 py-0.2 bg-amber-500/20 text-amber-300 rounded font-semibold">
+                    <span className="text-[10px] px-1 py-0.5 leading-none bg-amber-500/20 text-amber-300 rounded font-semibold">
                       EN
                     </span>
                   )}
@@ -754,7 +754,7 @@ export function VoiceCardCollectorTab({
                         {displayName}
                       </p>
                       <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-400">
-                        <span className="px-1.5 py-0.2 rounded bg-[#131627] border border-[#c8b07b]/30 font-bold text-[#dfc792]">
+                        <span className="px-1.5 py-0.5 leading-none rounded bg-[#131627] border border-[#c8b07b]/30 font-bold text-[#dfc792]">
                           Set {card.setCode}
                         </span>
                         <span>#{card.collectorNumber}</span>

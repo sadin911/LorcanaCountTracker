@@ -251,7 +251,7 @@ export function DeckEditor({ deck }: Props) {
                   src={coverUrl}
                   alt="Deck Cover"
                   onError={(e) => coverCard && handleCardImageError(e, coverCard.setCode, coverCard.collectorNumber)}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full ${coverCard?.layout === 'landscape' ? 'object-contain' : 'object-cover'}`}
                 />
               ) : (
                 <span className="text-2xl">🃏</span>
@@ -337,7 +337,7 @@ export function DeckEditor({ deck }: Props) {
           <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
             {/* Card Count Badge */}
             <div
-              className={`px-3.5 py-2 rounded-2xl border flex flex-col items-center ${
+              className={`px-3.5 h-[64px] rounded-2xl border flex flex-col items-center justify-center ${
                 stats.totalCards === 60
                   ? 'bg-emerald-950/80 border-emerald-500/50 text-emerald-300'
                   : stats.totalCards > 60
@@ -345,28 +345,28 @@ export function DeckEditor({ deck }: Props) {
                   : 'bg-slate-900/90 border-slate-700 text-slate-300'
               }`}
             >
-              <span className="text-[10px] uppercase font-bold tracking-wider opacity-80">Cards</span>
-              <span className="text-lg font-black">{stats.totalCards} / 60</span>
+              <span className="text-[10px] uppercase font-bold tracking-wider opacity-80 leading-tight">Cards</span>
+              <span className="text-lg font-black leading-tight">{stats.totalCards} / 60</span>
             </div>
 
             {/* Inkable Ratio */}
-            <div className="px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-700/80 flex flex-col items-center">
-              <div className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider text-slate-400">
+            <div className="px-3.5 h-[64px] rounded-2xl bg-slate-900/90 border border-slate-700/80 flex flex-col items-center justify-center">
+              <div className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider text-slate-400 leading-tight">
                 <LorcanaInkwellIcon inkable={true} className="w-3 h-3 text-amber-400" />
                 <span>Inkable</span>
               </div>
-              <span className="text-lg font-black text-[#dfc792]">
+              <span className="text-lg font-black text-[#dfc792] leading-tight">
                 {stats.inkableCount} <span className="text-xs text-slate-400 font-normal">({stats.inkablePercentage}%)</span>
               </span>
             </div>
 
             {/* Deck Market Value */}
-            <div className="px-3.5 py-2 rounded-2xl bg-gradient-to-br from-[#1b2038] to-[#14182b] border border-[#c8b07b]/30 flex flex-col items-center shadow-md">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-[#dfc792]">
+            <div className="px-3.5 h-[64px] rounded-2xl bg-gradient-to-br from-[#1b2038] to-[#14182b] border border-[#c8b07b]/30 flex flex-col items-center justify-center shadow-md">
+              <div className="flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-wider text-[#dfc792] leading-tight">
                 <span>💎 Value</span>
                 <CurrencySelector variant="compact" />
               </div>
-              <span className="text-lg font-black text-slate-100">
+              <span className="text-lg font-black text-slate-100 leading-tight">
                 {deckValueUsd > 0 ? formatPrice(deckValueUsd, currency) : '—'}
               </span>
             </div>
@@ -375,12 +375,12 @@ export function DeckEditor({ deck }: Props) {
             <button
               type="button"
               onClick={() => setShowMissingModal(true)}
-              className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 text-slate-100 text-xs font-black shadow-lg transition-all flex items-center gap-2 active:scale-95 group hover:border-[#c8b07b]"
+              className="px-3.5 h-10 rounded-2xl bg-gradient-to-r from-[#1b2038] to-[#252c4d] hover:from-[#252c4d] hover:to-[#313962] border border-[#c8b07b]/40 text-slate-100 text-xs font-black shadow-lg transition-all flex items-center gap-2 active:scale-95 group hover:border-[#c8b07b] whitespace-nowrap"
             >
               <span className="text-base group-hover:scale-110 transition-transform">📋</span>
-              <div className="text-left">
-                <span className="block text-[10px] text-slate-400 font-semibold">Missing Cards</span>
-                <span>{missingReport.totalCardsMissing === 0 ? 'Complete 100%' : `${missingReport.totalCardsMissing} missing`}</span>
+              <div className="text-left leading-tight">
+                <span className="block text-[9px] text-slate-400 font-semibold">Missing Cards</span>
+                <span className="block text-[11px]">{missingReport.totalCardsMissing === 0 ? 'Complete 100%' : `${missingReport.totalCardsMissing} missing`}</span>
               </div>
             </button>
 
@@ -389,7 +389,7 @@ export function DeckEditor({ deck }: Props) {
               type="button"
               data-testid="open-hand-sim-btn"
               onClick={() => setShowHandSimModal(true)}
-              className="px-3 py-2.5 rounded-2xl bg-[#1b2038] hover:bg-[#252c4d] text-[#dfc792] font-bold text-xs border border-[#c8b07b]/35 hover:border-[#dfc792] transition-all flex items-center gap-1.5"
+              className="px-3 h-10 rounded-2xl bg-[#1b2038] hover:bg-[#252c4d] text-[#dfc792] font-bold text-xs border border-[#c8b07b]/35 hover:border-[#dfc792] transition-all flex items-center gap-1.5 whitespace-nowrap"
               title="Simulate 7-card opening hand & alter probability"
             >
               <span>🎲</span>
@@ -400,7 +400,7 @@ export function DeckEditor({ deck }: Props) {
             <button
               type="button"
               onClick={() => setShowStatsDrawer(!showStatsDrawer)}
-              className="px-3 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700 transition-all flex items-center gap-1.5"
+              className="px-3 h-10 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-700 transition-all flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>📊</span>
               <span className="hidden sm:inline">Stats</span>
@@ -497,7 +497,7 @@ export function DeckEditor({ deck }: Props) {
           }`}
         >
           <span>🃏 Cards in Deck</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/40 text-[10px]">
+          <span className="px-1.5 py-0.5 leading-none rounded-full bg-slate-950/40 text-[10px]">
             {stats.totalCards}
           </span>
         </button>
@@ -512,7 +512,7 @@ export function DeckEditor({ deck }: Props) {
           }`}
         >
           <span>🔍 Search Cards</span>
-          <span className="px-1.5 py-0.2 rounded-full bg-slate-950/40 text-[10px]">
+          <span className="px-1.5 py-0.5 leading-none rounded-full bg-slate-950/40 text-[10px]">
             {filteredCatalog.length}
           </span>
         </button>
@@ -541,10 +541,10 @@ export function DeckEditor({ deck }: Props) {
                   <button
                     type="button"
                     onClick={() => handleSetDeckViewMode('list')}
-                    className={`px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    className={`px-2 py-1 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 ${
                       deckViewMode === 'list'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
+                        : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                     title="List View"
                   >
@@ -561,10 +561,10 @@ export function DeckEditor({ deck }: Props) {
                   <button
                     type="button"
                     onClick={() => handleSetDeckViewMode('grid')}
-                    className={`px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    className={`px-2 py-1 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 ${
                       deckViewMode === 'grid'
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
+                        : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                     title="Grid View"
                   >
@@ -604,7 +604,7 @@ export function DeckEditor({ deck }: Props) {
                 </p>
               </div>
             ) : (
-              <div className="space-y-4 max-h-[calc(100vh-280px)] overflow-y-auto pr-1">
+              <div className="space-y-4 md:max-h-[calc(100vh-280px)] md:overflow-y-auto md:pr-1">
                 {deckGroupedCards.map((group) => {
                   if (group.cards.length === 0) return null;
                   const groupCount = group.cards.reduce((acc, c) => acc + c.count, 0);
@@ -639,13 +639,13 @@ export function DeckEditor({ deck }: Props) {
                                     src={thumb}
                                     alt={fullName}
                                     onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                                    className="w-8 h-11 object-cover rounded-lg border border-slate-700 shrink-0 group-hover:scale-105 transition-transform"
+                                    className={`w-8 h-11 ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'} rounded-lg border border-slate-700 bg-slate-950 shrink-0 group-hover:scale-105 transition-transform`}
                                     loading="lazy"
                                   />
                                   <div className="min-w-0">
                                     <div className="flex items-center gap-1">
                                       {card.cost !== null && (
-                                        <span className="px-1.5 py-0.2 rounded bg-slate-800 text-[9px] font-bold text-amber-300 border border-slate-700">
+                                        <span className="px-1.5 py-0.5 leading-none rounded bg-slate-800 text-[9px] font-bold text-amber-300 border border-slate-700">
                                           {card.cost}
                                         </span>
                                       )}
@@ -681,7 +681,7 @@ export function DeckEditor({ deck }: Props) {
                                     disabled={count >= 4}
                                     className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center active:scale-90 transition-transform ${
                                       count >= 4
-                                        ? 'bg-slate-850 text-slate-600 cursor-not-allowed'
+                                        ? 'bg-slate-800/75 text-slate-600 cursor-not-allowed'
                                         : 'bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40'
                                     }`}
                                     title={count >= 4 ? 'Max 4 copies reached' : 'Add 1 copy'}
@@ -695,7 +695,7 @@ export function DeckEditor({ deck }: Props) {
                         </div>
                       ) : (
                         /* Grid Mode */
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-2 xl:grid-cols-3 gap-2.5">
                           {group.cards.map(({ card, count }) => {
                             const thumb = resolveCardImageUrl(card.setCode, card.collectorNumber, false);
                             const fullName = cardDisplayName(card);
@@ -714,7 +714,7 @@ export function DeckEditor({ deck }: Props) {
                                     src={thumb}
                                     alt={fullName}
                                     onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                    className={`w-full h-full ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'} group-hover:scale-105 transition-transform duration-200`}
                                     loading="lazy"
                                   />
 
@@ -764,18 +764,18 @@ export function DeckEditor({ deck }: Props) {
                                   >
                                     -
                                   </button>
-                                  <span className="text-xs font-black text-[#dfc792]">
-                                    {count}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => addCardToDeck(deck.id, card.id, 1)}
-                                    disabled={count >= 4}
-                                    className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center active:scale-90 transition-transform ${
-                                      count >= 4
-                                        ? 'bg-slate-850 text-slate-600 cursor-not-allowed'
-                                        : 'bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40'
-                                    }`}
+                                    <span className="text-xs font-black text-[#dfc792]">
+                                      {count}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => addCardToDeck(deck.id, card.id, 1)}
+                                      disabled={count >= 4}
+                                      className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center active:scale-90 transition-transform ${
+                                        count >= 4
+                                          ? 'bg-slate-800/75 text-slate-600 cursor-not-allowed'
+                                          : 'bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40'
+                                      }`}
                                     title={count >= 4 ? 'Max 4 copies reached' : 'Add 1 copy'}
                                   >
                                     +
@@ -813,12 +813,12 @@ export function DeckEditor({ deck }: Props) {
                     placeholder="Search card name, character, skill..."
                     className="w-full px-3.5 py-2 pl-9 rounded-2xl bg-slate-900 border border-slate-700 focus:border-[#c8b07b] text-xs text-slate-100 placeholder-slate-500 focus:outline-none transition-colors"
                   />
-                  <span className="absolute left-3 top-2.5 text-xs text-slate-500">🔍</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500">🔍</span>
                   {search && (
                     <button
                       type="button"
                       onClick={() => setSearch('')}
-                      className="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-white"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white"
                     >
                       ✕
                     </button>
@@ -847,10 +847,10 @@ export function DeckEditor({ deck }: Props) {
                 <button
                   type="button"
                   onClick={() => setSelectedInk('ALL')}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+                  className={`px-3 py-1 rounded-xl border text-xs font-bold transition-all ${
                     selectedInk === 'ALL'
-                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shadow-md'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 border-transparent text-slate-950 shadow-md'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   All Inks
@@ -860,10 +860,10 @@ export function DeckEditor({ deck }: Props) {
                     key={ink}
                     type="button"
                     onClick={() => setSelectedInk(ink === selectedInk ? 'ALL' : ink)}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all flex items-center gap-1 ${
+                    className={`px-2.5 py-1 rounded-xl border text-xs font-bold transition-all flex items-center gap-1 ${
                       selectedInk === ink
-                        ? 'bg-[#1b2038] border-2 border-amber-400 text-white shadow-md'
-                        : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#1b2038] border-amber-400 ring-1 ring-amber-400 text-white shadow-md'
+                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <InkPill ink={ink} />
@@ -962,7 +962,7 @@ export function DeckEditor({ deck }: Props) {
                 <span>No cards matching selected filters</span>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                 {filteredCatalog.slice(0, catalogLimit).map((card) => {
                   const currentInDeck = deck.cards[card.id]?.count || 0;
                   const thumb = resolveCardImageUrl(card.setCode, card.collectorNumber, false);
@@ -982,7 +982,7 @@ export function DeckEditor({ deck }: Props) {
                           src={thumb}
                           alt={fullName}
                           onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          className={`w-full h-full ${card.layout === 'landscape' ? 'object-contain' : 'object-cover'} group-hover:scale-105 transition-transform`}
                           loading="lazy"
                         />
 
@@ -994,7 +994,7 @@ export function DeckEditor({ deck }: Props) {
                         </div>
 
                         {card.cost !== null && (
-                          <div className="absolute top-1 right-1 px-1.5 py-0.2 rounded-md bg-slate-950/80 border border-slate-700 text-amber-300 text-[10px] font-black pointer-events-none">
+                          <div className="absolute top-1 right-1 px-1.5 py-0.5 leading-none rounded-md bg-slate-950/80 border border-slate-700 text-amber-300 text-[10px] font-black pointer-events-none">
                             {card.cost}
                           </div>
                         )}
@@ -1015,10 +1015,10 @@ export function DeckEditor({ deck }: Props) {
                         >
                           {fullName}
                         </h4>
-                        <div className="flex items-center justify-between text-[10px] text-slate-400">
-                          <span>{card.types.join(' • ')}</span>
+                        <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400">
+                          <span className="truncate min-w-0">{card.types.join(' • ')}</span>
                           {card.lore !== null && card.lore > 0 && (
-                            <span className="flex items-center gap-0.5 text-amber-300 font-bold">
+                            <span className="flex items-center gap-0.5 text-amber-300 font-bold shrink-0">
                               <LorcanaLoreIcon className="w-2.5 h-2.5" />
                               <span>{card.lore}</span>
                             </span>
@@ -1034,7 +1034,7 @@ export function DeckEditor({ deck }: Props) {
                           disabled={currentInDeck >= 4}
                           className={`py-1 rounded-xl text-xs font-black transition-all ${
                             currentInDeck >= 4
-                              ? 'bg-slate-850 text-slate-600 cursor-not-allowed'
+                              ? 'bg-slate-800/75 text-slate-600 cursor-not-allowed'
                               : 'bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 active:scale-95'
                           }`}
                         >
@@ -1044,9 +1044,9 @@ export function DeckEditor({ deck }: Props) {
                           type="button"
                           onClick={() => addCardToDeck(deck.id, card.id, 4 - currentInDeck)}
                           disabled={currentInDeck >= 4}
-                          className={`py-1 rounded-xl text-xs font-black transition-all ${
+                          className={`py-1 px-1 rounded-xl text-xs font-black whitespace-nowrap transition-all ${
                             currentInDeck >= 4
-                              ? 'bg-slate-850 text-slate-600 cursor-not-allowed'
+                              ? 'bg-slate-800/75 text-slate-600 cursor-not-allowed'
                               : 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 hover:brightness-110 active:scale-95 shadow-sm'
                           }`}
                         >
@@ -1080,7 +1080,11 @@ export function DeckEditor({ deck }: Props) {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="fixed bottom-20 right-6 z-40 p-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-2xl active:scale-90 transition-transform"
+          className="fixed z-30 p-3 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-2xl active:scale-90 transition-transform"
+          style={{
+            bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))',
+            right: 'calc(1.25rem + env(safe-area-inset-right, 0px))',
+          }}
           title="Back to top"
         >
           ▲

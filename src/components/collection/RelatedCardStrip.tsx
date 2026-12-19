@@ -32,20 +32,20 @@ export function RelatedCardStrip({ title, cards, onSelect, onSeeAll }: Props) {
       data-related-count={cards.length}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold tracking-wide text-slate-300 flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-          <span>{title}</span>
+        <h3 className="text-xs font-bold tracking-wide text-slate-300 flex items-center gap-1.5 min-w-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
+          <span className="truncate">{title}</span>
         </h3>
         <button
           type="button"
           onClick={onSeeAll}
-          className="px-2.5 py-1 rounded-xl border border-amber-500/30 bg-amber-500/10 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20 hover:border-amber-400 whitespace-nowrap transition-all"
+          className="px-2.5 py-1 rounded-xl border border-amber-500/30 bg-amber-500/10 text-[11px] font-bold text-amber-200 hover:bg-amber-500/20 hover:border-amber-400 whitespace-nowrap shrink-0 transition-all"
         >
           See all ({cards.length}) →
         </button>
       </div>
 
-      <div className="flex gap-2.5 overflow-x-auto scrollbar-thin pb-2">
+      <div className="flex gap-2.5 overflow-x-auto scrollbar-thin pt-2 px-1 pb-2">
         {cards.slice(0, MAX_THUMBS).map((card) => {
           const owned = totalCopies(ownedCards[card.id]?.variants) > 0;
           const vivid = owned || showFullColor;

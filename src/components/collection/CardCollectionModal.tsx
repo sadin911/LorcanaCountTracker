@@ -250,7 +250,9 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
               ref={tilt.ref}
               onPointerMove={showSheen ? tilt.onPointerMove : undefined}
               onPointerLeave={showSheen ? tilt.onPointerLeave : undefined}
-              className={`relative block w-full rounded-2xl overflow-hidden border bg-[#1b2038] group ${
+              className={`relative block w-full ${
+                card.layout === 'landscape' ? 'aspect-[3.5/2.5]' : 'aspect-[2.5/3.5]'
+              } rounded-2xl overflow-hidden border bg-[#1b2038] group ${
                 showSheen
                   ? 'foil-3d border-[#dfc792]/50 hover:border-[#dfc792]'
                   : 'border-[#c8b07b]/30 hover:border-[#c8b07b] transition-all shadow-xl shadow-black/50'
@@ -260,7 +262,7 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                 src={imageUrl}
                 alt={cardDisplayName(card)}
                 onError={(e) => handleCardImageError(e, card.setCode, card.collectorNumber)}
-                className="w-full h-auto transition-transform duration-300 group-hover:scale-[1.02]"
+                className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
               />
               {showSheen && (
                 <>
@@ -525,9 +527,9 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
 
             {/* Pricing & Valuation Section */}
             <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#1b2038] to-[#14182b] border border-[#c8b07b]/30 space-y-3 shadow-md">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm">💎</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-sm shrink-0">💎</span>
                   <span className="text-xs font-black uppercase tracking-wider text-[#dfc792]">Market Price & Valuation</span>
                 </div>
                 <CurrencySelector variant="tabs" />
@@ -587,7 +589,7 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                     <span>{showSalesFeed ? '▲' : '▼'}</span>
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px]">
                   <a
                     href={`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`disney lorcana ${card.name} ${card.version || ''} ${card.collectorNumber}/${card.setCode}`)}&LH_Sold=1&LH_Complete=1&_sop=12`}
                     target="_blank"
@@ -646,7 +648,7 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                   {/* Inline Form to Log Sale */}
                   {showLogSaleForm && (
                     <form onSubmit={handleQuickLogSale} className="p-2.5 rounded-lg bg-[#1b2038] border border-[#c8b07b]/30 space-y-2">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-1.5">
                         <label className="block">
                           <span className="text-[9px] text-slate-400">Sold Price (USD $)</span>
                           <input
@@ -707,12 +709,12 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                           value={newSaleNotes}
                           onChange={(e) => setNewSaleNotes(e.target.value)}
                           placeholder="Optional notes (e.g. FB group transaction, mint condition)"
-                          className="flex-1 px-2 py-1 rounded bg-[#131627] border border-slate-700 text-xs text-slate-200 focus:outline-none"
+                          className="flex-1 min-w-0 px-2 py-1 rounded bg-[#131627] border border-slate-700 text-xs text-slate-200 focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={isSavingSale}
-                          className="px-3 py-1 rounded bg-[#c8b07b] hover:bg-[#dfc792] text-[#131627] text-xs font-bold transition-all disabled:opacity-50"
+                          className="shrink-0 whitespace-nowrap px-3 py-1 rounded bg-[#c8b07b] hover:bg-[#dfc792] text-[#131627] text-xs font-bold transition-all disabled:opacity-50"
                         >
                           {isSavingSale ? 'Saving...' : 'Add Sale'}
                         </button>
@@ -943,7 +945,11 @@ export function CardCollectionModal({ card: initialCard, onClose }: Props) {
                 setShowZoom(false);
               }}
               aria-label="Close fullscreen"
-              className="absolute top-4 right-4 w-10 h-10 rounded-full bg-slate-800/90 text-slate-100 text-lg flex items-center justify-center hover:bg-slate-700"
+              className="absolute w-10 h-10 rounded-full bg-slate-800/90 text-slate-100 text-lg flex items-center justify-center hover:bg-slate-700"
+              style={{
+                top: 'max(1rem, env(safe-area-inset-top, 0px))',
+                right: 'max(1rem, env(safe-area-inset-right, 0px))',
+              }}
             >
               ✕
             </button>

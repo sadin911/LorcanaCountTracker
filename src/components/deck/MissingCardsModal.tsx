@@ -89,7 +89,7 @@ export function MissingCardsModal({
         {/* Progress & Summary Bar */}
         <div className="p-4 sm:p-5 border-b border-slate-800 bg-[#161a2e]/90 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <div className="px-3 py-1.5 rounded-2xl bg-slate-900 border border-slate-700/80">
                 <span className="text-[11px] text-slate-400 block font-semibold">Total Needed</span>
                 <span className="text-base sm:text-lg font-black text-white">
@@ -162,18 +162,18 @@ export function MissingCardsModal({
         </div>
 
         {/* Tabs: Missing vs Complete */}
-        <div className="px-4 pt-3 border-b border-slate-800 bg-[#161a2e] flex items-center gap-2">
+        <div className="px-4 pt-3 border-b border-slate-800 bg-[#161a2e] flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('missing')}
-            className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'missing'
                 ? 'border-amber-400 text-amber-300'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <span>❌ Missing Cards</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-rose-500/20 text-rose-300 text-[10px]">
+            <span className="px-1.5 py-0.5 leading-none rounded-full bg-rose-500/20 text-rose-300 text-[10px]">
               {report.missingItems.length}
             </span>
           </button>
@@ -181,14 +181,14 @@ export function MissingCardsModal({
           <button
             type="button"
             onClick={() => setActiveTab('complete')}
-            className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${
+            className={`px-4 py-2 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'complete'
                 ? 'border-emerald-400 text-emerald-300'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <span>✅ Complete Cards</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">
+            <span className="px-1.5 py-0.5 leading-none rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]">
               {report.completeItems.length}
             </span>
           </button>
@@ -215,7 +215,7 @@ export function MissingCardsModal({
                 <div
                   key={item.cardId}
                   onClick={() => onSelectCardPreview?.(item.cardId)}
-                  className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-[#c8b07b]/50 transition-all flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-855"
+                  className="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 hover:border-[#c8b07b]/50 transition-all flex items-center justify-between gap-3 group cursor-pointer hover:bg-slate-800/75"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <img

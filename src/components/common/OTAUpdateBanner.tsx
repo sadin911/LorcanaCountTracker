@@ -68,7 +68,7 @@ export function OTAUpdateBanner() {
   // Toast status message (e.g. "✓ Your app is up to date")
   if (statusMessage) {
     return (
-      <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
+      <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200">
         <div className="px-4 py-2 rounded-full bg-slate-900/90 text-amber-300 text-xs font-bold shadow-xl border border-amber-500/40 backdrop-blur-md flex items-center gap-2">
           <span>✨</span>
           <span>{statusMessage}</span>

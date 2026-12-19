@@ -87,7 +87,7 @@ export function CollectionFilterBar({
                   ? 'Search card name, #num (e.g. 1)…'
                   : 'Search card name, 1-13, #num…'
               }
-              className="w-full pl-9 pr-9 py-2.5 sm:py-2 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 text-sm sm:text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#c8b07b] focus:ring-1 focus:ring-[#c8b07b]/40 transition-all min-h-[42px] sm:min-h-[38px]"
+              className="w-full pl-9 pr-9 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 text-sm sm:text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#c8b07b] focus:ring-1 focus:ring-[#c8b07b]/40 transition-all h-10 sm:h-9"
             />
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm sm:text-xs">🔍</span>
             {filters.search && (
@@ -128,13 +128,13 @@ export function CollectionFilterBar({
           {/* Action Toolbar Row on Mobile, Inline on Desktop: Sort, Vivid, Filters, and Results Count */}
           <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-start">
             {/* Quick Sort By & Direction Toggle */}
-            <div className="flex-1 sm:flex-initial flex items-center gap-1 p-1 sm:p-0.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 shadow-sm min-h-[40px] sm:min-h-[38px] min-w-0" title="Sort cards">
+            <div className="flex-1 sm:flex-initial flex items-center gap-1 px-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 shadow-sm h-10 sm:h-9 min-w-0" title="Sort cards">
               <span className="text-[10px] font-bold text-slate-400 pl-2 hidden lg:inline">Sort:</span>
               <select
                 value={filters.sortBy}
                 onChange={(e) => onChange({ sortBy: e.target.value as CollectionSortBy })}
                 aria-label="Sort cards by"
-                className="bg-transparent text-xs font-bold text-slate-200 focus:outline-none cursor-pointer py-1.5 px-1.5 sm:px-2 rounded-lg hover:text-[#dfc792] transition-colors truncate w-full"
+                className="bg-transparent text-xs font-bold text-slate-200 focus:outline-none cursor-pointer py-1 px-1.5 sm:px-2 rounded-lg hover:text-[#dfc792] transition-colors truncate w-full"
               >
                 {SORT_OPTIONS.map((o) => (
                   <option key={o.id} value={o.id} className="bg-[#1b2038] text-slate-200">
@@ -146,7 +146,7 @@ export function CollectionFilterBar({
                 type="button"
                 title={`Sort Order: ${filters.sortOrder === 'asc' ? 'Ascending (Click for Descending)' : 'Descending (Click for Ascending)'}`}
                 onClick={() => onChange({ sortOrder: filters.sortOrder === 'asc' ? 'desc' : 'asc' })}
-                className="w-7 h-7 sm:w-7 sm:h-7 shrink-0 rounded-lg bg-[#252a48] hover:bg-[#2e3459] text-xs font-black text-[#dfc792] flex items-center justify-center transition-all active:scale-90 border border-[#c8b07b]/20"
+                className="w-7 h-7 shrink-0 rounded-lg bg-[#252a48] hover:bg-[#2e3459] text-xs font-black text-[#dfc792] flex items-center justify-center transition-all active:scale-90 border border-[#c8b07b]/20"
               >
                 {filters.sortOrder === 'asc' ? '↑' : '↓'}
               </button>
@@ -157,7 +157,7 @@ export function CollectionFilterBar({
               type="button"
               onClick={() => onChange({ showFullColor: !filters.showFullColor })}
               title="Toggle Vivid full-color for unowned cards"
-              className={`px-2.5 py-2 sm:px-3 sm:py-2 shrink-0 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-h-[40px] sm:min-h-[38px] active:scale-95 ${
+              className={`px-2.5 sm:px-3 shrink-0 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1 h-10 sm:h-9 active:scale-95 ${
                 filters.showFullColor
                   ? 'bg-[#c8b07b]/20 border-[#c8b07b] text-[#dfc792] shadow-[#c8b07b]/10'
                   : 'bg-[#1b2038] border-[#c8b07b]/25 text-slate-400 hover:text-slate-200 hover:border-[#c8b07b]/50'
@@ -174,16 +174,16 @@ export function CollectionFilterBar({
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className={`px-2.5 py-2 sm:px-3 sm:py-2 shrink-0 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1 min-h-[40px] sm:min-h-[38px] active:scale-95 ${
+              className={`px-2.5 sm:px-3 shrink-0 rounded-xl border text-xs font-bold transition-all shadow-sm flex items-center gap-1 h-10 sm:h-9 active:scale-95 ${
                 showAdvanced || activeSecondaryFilterCount > 0
                   ? 'bg-[#252a48] border-[#c8b07b] text-[#dfc792] shadow-[#c8b07b]/15'
                   : 'bg-[#1b2038] border-[#c8b07b]/25 text-slate-300 hover:text-slate-100 hover:border-[#c8b07b]/50'
               }`}
             >
               <span>⚙️</span>
-              <span className="hidden xs:inline">Filters</span>
+              <span className="hidden sm:inline">Filters</span>
               {activeSecondaryFilterCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#dfc792] text-[#131627] text-[10px] font-extrabold">
+                <span className="px-1.5 py-0.5 leading-none rounded-full bg-[#dfc792] text-[#131627] text-[10px] font-extrabold">
                   {activeSecondaryFilterCount}
                 </span>
               )}
@@ -194,11 +194,11 @@ export function CollectionFilterBar({
             <div
               data-testid="result-count"
               data-count={totalFiltered}
-              className="px-2.5 py-2 sm:px-3 sm:py-2 shrink-0 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 text-[11px] font-bold text-slate-300 whitespace-nowrap flex items-center gap-1.5 min-h-[40px] sm:min-h-[38px]"
+              className="px-2.5 sm:px-3 shrink-0 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 text-[11px] font-bold text-slate-300 whitespace-nowrap flex items-center gap-1.5 h-10 sm:h-9"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-[#dfc792]" />
               <span className="text-[#dfc792]">{totalFiltered.toLocaleString()}</span>
-              <span className="text-slate-400 font-normal hidden xs:inline">cards</span>
+              <span className="text-slate-400 font-normal hidden sm:inline">cards</span>
             </div>
           </div>
         </div>
@@ -206,7 +206,7 @@ export function CollectionFilterBar({
         {/* Row 2: Status Tabs Segment, Card Zoom / Columns Stepper, Lorcana Inks & Cost */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           {/* Status Tabs (Compact & Meaningful Icons) */}
-          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between sm:justify-start gap-1 p-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/20 w-full sm:w-auto">
+          <div className="flex flex-nowrap sm:flex-wrap items-center justify-between sm:justify-start gap-1 px-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/20 w-full sm:w-auto h-9">
             {STATUS_TABS.map((tab) => {
               const active = filters.statusFilter === tab.id;
               return (
@@ -215,14 +215,14 @@ export function CollectionFilterBar({
                   type="button"
                   onClick={() => onChange({ statusFilter: tab.id })}
                   title={tab.label}
-                  className={`flex-1 sm:flex-initial justify-center px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 active:scale-95 min-h-[36px] sm:min-h-[32px] ${
+                  className={`flex-1 sm:flex-initial justify-center px-2 sm:px-3 rounded-lg border text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 active:scale-95 h-7 ${
                     active
-                      ? 'bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] text-[#131627] shadow-md shadow-[#c8b07b]/20 font-extrabold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-[#252a48]/50'
+                      ? 'bg-gradient-to-r from-[#dfc792] via-[#c8b07b] to-[#b39552] border-transparent text-[#131627] shadow-md shadow-[#c8b07b]/20 font-extrabold'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#252a48]/50'
                   }`}
                 >
                   <span className="text-sm sm:text-xs">{tab.icon}</span>
-                  <span className="hidden xs:inline sm:inline">{tab.label}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
                 </button>
               );
             })}
@@ -235,17 +235,17 @@ export function CollectionFilterBar({
             {/* Grid Zoom & Custom Column Controls. Hidden on a phone — it sets how
                 the grid looks, not what is in it, so it does not earn a row next to
                 the filters. The drawer renders the same block there. */}
-            <div className="hidden sm:flex grow sm:grow-0 items-center justify-between sm:justify-start gap-0.5 p-1 sm:p-0.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm min-h-[38px] sm:min-h-[34px]" title="Adjust Card Size / Column Count">
+            <div className="hidden sm:flex grow sm:grow-0 items-center justify-between sm:justify-start gap-0.5 px-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm h-9" title="Adjust Card Size / Column Count">
               {/* Presets */}
               <div className="flex items-center">
                 <button
                   type="button"
                   onClick={() => onChange({ cardZoom: 'compact' })}
                   title="Compact Grid"
-                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg text-xs font-black transition-all flex items-center justify-center active:scale-95 ${
+                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg border text-xs font-black transition-all flex items-center justify-center active:scale-95 ${
                     filters.cardZoom === 'compact'
-                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border border-[#c8b07b]/50 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border-[#c8b07b]/50 shadow-sm'
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   −
@@ -254,10 +254,10 @@ export function CollectionFilterBar({
                   type="button"
                   onClick={() => onChange({ cardZoom: 'normal' })}
                   title="Standard Grid"
-                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg text-xs transition-all flex items-center justify-center active:scale-95 ${
+                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg border text-xs transition-all flex items-center justify-center active:scale-95 ${
                     (filters.cardZoom ?? 'normal') === 'normal'
-                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border border-[#c8b07b]/50 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border-[#c8b07b]/50 shadow-sm'
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   🎴
@@ -266,10 +266,10 @@ export function CollectionFilterBar({
                   type="button"
                   onClick={() => onChange({ cardZoom: 'large' })}
                   title="Large Grid"
-                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg text-xs font-black transition-all flex items-center justify-center active:scale-95 ${
+                  className={`w-7 h-7 sm:w-6 sm:h-6 rounded-lg border text-xs font-black transition-all flex items-center justify-center active:scale-95 ${
                     filters.cardZoom === 'large'
-                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border border-[#c8b07b]/50 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#c8b07b]/20 text-[#dfc792] border-[#c8b07b]/50 shadow-sm'
+                      : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   +
@@ -330,15 +330,15 @@ export function CollectionFilterBar({
             </div>
 
             {/* Lorcana 6-Inks Minimal Gem Capsule (Official SVG Icons) */}
-            <div className="flex grow sm:grow-0 items-center justify-between sm:justify-start gap-1 p-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm w-full sm:w-auto" title="Filter by Ink Colour">
+            <div className="flex grow sm:grow-0 items-center justify-between sm:justify-start gap-1 px-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm w-full sm:w-auto h-9" title="Filter by Ink Colour">
               <button
                 type="button"
                 onClick={() => onChange({ selectedInk: 'ALL' })}
                 title="All Inks"
-                className={`px-2 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 min-h-[30px] sm:min-h-[28px] flex items-center gap-1 ${
+                className={`px-2 rounded-lg border text-xs font-bold transition-all active:scale-95 h-7 flex items-center gap-1 ${
                   filters.selectedInk === 'ALL'
-                    ? 'bg-[#252a48] border border-[#c8b07b] text-[#dfc792] shadow-sm'
-                    : 'text-slate-400 hover:text-slate-300'
+                    ? 'bg-[#252a48] border-[#c8b07b] text-[#dfc792] shadow-sm'
+                    : 'border-transparent text-slate-400 hover:text-slate-300'
                 }`}
               >
                 <span>✦</span>
@@ -354,7 +354,7 @@ export function CollectionFilterBar({
                     type="button"
                     title={ink}
                     onClick={() => onChange({ selectedInk: active ? 'ALL' : ink })}
-                    className={`w-7 h-7 sm:w-7 sm:h-7 rounded-lg border flex items-center justify-center transition-all active:scale-90 ${
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-all active:scale-90 ${
                       active ? `${style.activeChip} shadow-md` : `bg-[#131627] ${style.chip}`
                     }`}
                   >
@@ -366,7 +366,7 @@ export function CollectionFilterBar({
 
             {/* Rarity Dropdown, out in the bar right up to the desktop capsule
                 breakpoint: it is the filter people reach for most. */}
-            <div className="flex xl:hidden grow sm:grow-0 items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 shadow-sm min-h-[38px] sm:min-h-[34px]" title="Filter by Rarity">
+            <div className="flex xl:hidden grow sm:grow-0 items-center gap-1.5 px-2.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/30 shadow-sm h-9" title="Filter by Rarity">
               <span className="text-[11px] font-bold text-[#dfc792] shrink-0">Rarity:</span>
               <select
                 value={filters.selectedRarity}
@@ -384,14 +384,14 @@ export function CollectionFilterBar({
             </div>
 
             {/* Desktop Rarity Filter Capsule (Full Text Names) */}
-            <div className="hidden xl:flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm" title="Filter by Rarity">
+            <div className="hidden xl:flex flex-wrap items-center gap-1 px-1 py-0.5 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm min-h-9" title="Filter by Rarity">
               <button
                 type="button"
                 onClick={() => onChange({ selectedRarity: 'ALL' })}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all active:scale-95 min-h-[30px] sm:min-h-[28px] ${
+                className={`px-2.5 rounded-lg border text-xs font-bold transition-all active:scale-95 h-7 flex items-center whitespace-nowrap ${
                   filters.selectedRarity === 'ALL'
-                    ? 'bg-[#c8b07b]/25 border border-[#c8b07b] text-[#dfc792] shadow-sm font-extrabold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#c8b07b]/25 border-[#c8b07b] text-[#dfc792] shadow-sm font-extrabold'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
                 All Rarities
@@ -404,7 +404,7 @@ export function CollectionFilterBar({
                     key={r}
                     type="button"
                     onClick={() => onChange({ selectedRarity: active ? 'ALL' : r })}
-                    className={`px-2.5 py-1 rounded-lg border text-xs font-bold whitespace-nowrap transition-all active:scale-95 min-h-[30px] sm:min-h-[28px] ${
+                    className={`px-2.5 rounded-lg border text-xs font-bold whitespace-nowrap transition-all active:scale-95 h-7 flex items-center ${
                       active
                         ? 'bg-[#c8b07b]/30 border-[#c8b07b] text-[#dfc792] shadow-md ring-1 ring-[#c8b07b]/50 font-extrabold'
                         : `bg-[#131627] border-[#c8b07b]/20 ${RARITY_STYLES[r]} hover:brightness-125`
@@ -417,15 +417,15 @@ export function CollectionFilterBar({
             </div>
 
             {/* Ink Cost Selector. Phone reaches this through the drawer. */}
-            <div className="hidden sm:flex grow sm:grow-0 items-center justify-between sm:justify-start gap-0.5 p-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm" title="Filter by Ink Cost">
+            <div className="hidden sm:flex grow sm:grow-0 items-center justify-between sm:justify-start gap-0.5 px-1 rounded-xl bg-[#1b2038] border border-[#c8b07b]/25 shadow-sm h-9" title="Filter by Ink Cost">
               <button
                 type="button"
                 onClick={() => onChange({ selectedCost: 'ALL' })}
                 title="All Ink Costs"
-                className={`px-1.5 py-1 rounded-lg text-xs sm:text-[10px] font-bold transition-all active:scale-95 ${
+                className={`px-1.5 rounded-lg border text-xs sm:text-[10px] font-bold transition-all active:scale-95 h-7 flex items-center ${
                   filters.selectedCost === 'ALL'
-                    ? 'bg-[#c8b07b]/20 text-[#dfc792] border border-[#c8b07b]/40 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#c8b07b]/20 text-[#dfc792] border-[#c8b07b]/40 shadow-sm'
+                    : 'border-transparent text-slate-400 hover:text-slate-200'
                 }`}
               >
                 All
@@ -438,10 +438,10 @@ export function CollectionFilterBar({
                     type="button"
                     title={`Cost ${c}`}
                     onClick={() => onChange({ selectedCost: active ? 'ALL' : c })}
-                    className={`w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-lg text-xs sm:text-[11px] font-mono font-black flex items-center justify-center transition-all active:scale-90 ${
+                    className={`w-6.5 h-7 rounded-lg border text-xs sm:text-[11px] font-mono font-black flex items-center justify-center transition-all active:scale-90 ${
                       active
-                        ? 'bg-gradient-to-tr from-[#dfc792] via-[#c8b07b] to-[#b39552] text-[#131627] shadow-sm shadow-[#c8b07b]/30'
-                        : 'text-slate-300 hover:text-[#dfc792] hover:bg-[#252a48]'
+                        ? 'bg-gradient-to-tr from-[#dfc792] via-[#c8b07b] to-[#b39552] border-transparent text-[#131627] shadow-sm shadow-[#c8b07b]/30'
+                        : 'border-transparent text-slate-300 hover:text-[#dfc792] hover:bg-[#252a48]'
                     }`}
                   >
                     {c}
@@ -458,14 +458,14 @@ export function CollectionFilterBar({
                 onChange({ selectedInkwell: next });
               }}
               title={`Inkwell: ${filters.selectedInkwell === 'inkable' ? 'Inkable cards only' : filters.selectedInkwell === 'uninkable' ? 'Uninkable cards only' : 'All cards'}`}
-              className={`hidden sm:flex grow sm:grow-0 justify-center sm:justify-start px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all items-center gap-1.5 active:scale-95 min-h-[38px] sm:min-h-[34px] ${
+              className={`hidden sm:flex grow sm:grow-0 justify-center px-2.5 rounded-xl border text-xs font-bold transition-all items-center gap-1.5 active:scale-95 h-9 min-w-[92px] ${
                 filters.selectedInkwell !== 'ALL'
                   ? 'bg-[#c8b07b]/20 border-[#c8b07b] text-[#dfc792] shadow-sm'
                   : 'bg-[#1b2038] border-[#c8b07b]/25 text-slate-400 hover:text-slate-200'
               }`}
             >
               <LorcanaInkwellIcon inkable={filters.selectedInkwell} className="w-4 h-4 shrink-0" />
-              <span className={`text-[11px] font-semibold ${filters.selectedInkwell !== 'ALL' ? 'text-[#dfc792]' : 'text-slate-400'}`}>
+              <span className={`text-[11px] font-semibold whitespace-nowrap ${filters.selectedInkwell !== 'ALL' ? 'text-[#dfc792]' : 'text-slate-400'}`}>
                 {filters.selectedInkwell === 'inkable' ? 'Inkable' : filters.selectedInkwell === 'uninkable' ? 'Uninkable' : 'Inkwell'}
               </span>
             </button>
